@@ -4,7 +4,7 @@ import { makeTruck } from './truck'
 import { makeWorld } from './world'
 import { clamp, Site, N, TX, TZ, TRUCK, CAP, zone } from './sim'
 import type { Settings } from './save'
-const { sin, cos, min, max, PI, abs, round } = Math
+const { sin, cos, min, max, PI, abs } = Math
 const V = T.Vector3
 function load(name: string, srgb = false) {
   const t = new T.TextureLoader().load('./soil/' + name + '.jpg')

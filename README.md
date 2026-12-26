@@ -10,7 +10,7 @@
 
 直向、橫向都能玩。左搖桿上下行走、左右轉向，旁邊的「左轉／右轉」讓上車體迴轉。右搖桿控制機臂，搭配「收斗／翻斗」作業。單指拖曳工地環視，兩指開合縮放，按「歸位」重設鏡頭。「精修」會切換慢速操作。
 
-第一次可選「砂石車裝載」和簡易操控。按住黃色挖土鈕直到鏟斗抬高，放開後按住「左轉」到約 52°。看到「已對準車斗」再按住卸土鈕。切到擬真操控時，右搖桿上下控制大臂，左右控制小臂。
+第一次可選「砂石車裝載」和簡易操控。按住黃色挖土鈕直到鏟斗抬高，放開後按住「左轉」到約 52°。看到「已對準車斗」再按住卸土鈕。轉回土堆重複操作，裝滿 4.80 m³ 並等土方穩定即可完工。切到擬真操控時，右搖桿上下控制大臂，左右控制小臂。
 
 ## 在本機遊玩
 
@@ -27,6 +27,18 @@ npm run dev
 
 遊戲所需的模型、材質、音效和字型都隨專案提供。素材與第三方套件的授權資訊見 [CREDITS.txt](public/CREDITS.txt)。
 
+## 使用 Docker 遊玩
+
+安裝 Docker 和 Docker Compose 後，在專案根目錄執行下列指令。第一次建置需要連網下載映像檔和套件，主機不必安裝 Node.js。
+
+```bash
+docker compose up -d --build --wait
+```
+
+服務只接受本機連線。啟動後開啟 [http://127.0.0.1:8080/](http://127.0.0.1:8080/)。若 8080 已被占用，可改用 `STRATA_PORT=18080 docker compose up -d --build --wait`，再開啟 [http://127.0.0.1:18080/](http://127.0.0.1:18080/)。
+
+更新程式碼後，重新執行相同的啟動指令。結束時執行 `docker compose down`。進度保存在瀏覽器，移除容器不會刪除存檔。切換網址或連接埠前，請先在「存檔管理」匯出備份。
+
 ## 工地音效
 
 點一下工地或按操作鍵後開始播放。右上角喇叭或 B 可靜音和恢復音量，遊戲設定的「影音」頁可調整音效音量，預設為 65%。開啟選單、切換分頁或視窗失去焦點時會淡出。回到遊戲後若瀏覽器暫停音訊，點一下畫面即可。音量與靜音保存在瀏覽器的 localStorage，獨立於工地進度。載入 1.0 版進度或匯入遊戲備份都不會改變本機音量。
@@ -39,16 +51,23 @@ public/audio/ 內含六個單聲道 PCM WAV 檔，部署時須保留相對路徑
 
 ```bash
 npm ci
-npm test
-npm run build
+npm run check
 npm run dev
 ```
 
 開發伺服器只監聽本機，網址依終端輸出為準。正式版使用本機啟動器或將 dist 裡的內容放在靜態網站。使用 http 或 https，讓貼圖、字型和模組都能正常載入。
 
-## GitHub Pages
+## GitHub Actions 與 Pages
 
-每次推送至 `main`，[發布流程](.github/workflows/pages.yml) 會執行測試與建置，成功後只發布 `dist/`。線上版與本機版分別保存進度。要接續原本的工地，請在本機版的「存檔管理」匯出備份，再到線上版匯入。
+每次推送任一分支或建立、更新 PR 時，[CI 工作流程](.github/workflows/pages.yml) 會自動執行下列檢查。可在 [Actions](https://github.com/River-Ye/strata-excavator/actions/workflows/pages.yml) 查看結果或手動重跑。
+
+1. 使用鎖定的套件版本執行 Prettier、Oxlint、TypeScript、單元測試與 Vite 正式建置。
+2. 用 Docker Compose 啟動遊戲，比對首頁與引擎音效，確認無法透過網站讀取原始碼。
+3. 讓兩個獨立的 Chromium 工作分別用桌機鍵盤滑鼠和手機觸控模擬，操作同一份 `dist/`，完成砂石車裝載並重新載入確認進度。失敗時可下載當次的畫面截圖。
+
+推送到 `main` 或手動執行 `main` 的工作流程，全部檢查通過後才會自動發布到 [strata.riverye.com](https://strata.riverye.com/)。發布前會再次核對 `main` 的最新提交，避免較早的流程蓋過新版。其他分支、PR 或測試未通過時，都不會更新正式站。
+
+線上版與本機版分別保存進度。要接續原本的工地，請在本機版的「存檔管理」匯出備份，再到線上版匯入。
 
 ## macOS 打包
 
@@ -62,9 +81,28 @@ mac/Launcher.m 使用 Cocoa 建立本機視窗，在 127.0.0.1 的 47835 連接�
 
 ## 測試
 
-- npm test 驗證挖掘、土量守恆、碰撞、切換限位、三項任務通關和存檔相容性。所有模擬測試以固定時間步進。
-- npm run build 先檢查 TypeScript，再輸出使用相對資源路徑的 dist。
-- 瀏覽器測試需要本機安裝 Google Chrome。建置完成後，第一個終端在專案根目錄執行下列命令，測試伺服器只監聽本機。
+安裝套件後，在專案根目錄執行以下指令。第二行會自行啟動並關閉本機預覽伺服器，預設使用已安裝的 Google Chrome，測試存檔與日常使用的瀏覽器分開。
+
+```bash
+npm run check
+npm run test:e2e
+```
+
+| 指令 | 檢查項目 |
+| --- | --- |
+| `npm run check` | 依序執行格式、靜態分析、測試及建置 |
+| `npm run format:check` | 檢查 Prettier 格式。需要自動整理時執行 `npm run format` |
+| `npm run lint` | 以 Oxlint 檢查遊戲、測試和瀏覽器腳本，警告也會使檢查失敗 |
+| `npm test` | 檢查測試型別，驗證土量守恆、對準提示、三項任務、存檔、音效、觸控和網站資訊，輸出單元測試載入模組的覆蓋率 |
+| `npm run build` | 檢查遊戲 TypeScript，再以相對路徑建置 `dist/` |
+| `npm run test:e2e -- desktop` | 只跑桌機通關流程，包含調整解析度和長按中切換鏡頭 |
+| `npm run test:e2e -- phone` | 只跑手機觸控通關流程，包含轉向橫螢幕、設定捲動和精修模式 |
+
+若要重現 CI 的軟體繪圖環境，執行 `npx playwright install --only-shell chromium`，再執行 `RENDERER=software OUT=qa npm run test:e2e`。可使用 `GAME=http://127.0.0.1:8080/ npm run test:e2e` 在本機 Chrome 測試已啟動的 Docker 版。
+
+### 進階操作、音效與效能檢查
+
+以下是可單獨執行的 Chrome 測試。建置完成後，第一個終端在專案根目錄執行下列命令，測試伺服器只監聽本機。
 
 ```bash
 node checks/bench-host.mjs

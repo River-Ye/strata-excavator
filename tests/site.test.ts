@@ -8,7 +8,7 @@ const html = readFileSync('index.html', 'utf8')
 test('搜尋、分享與結構化資料使用同一個 HTTPS 網址', () => {
   assert.ok(html.includes(`rel="canonical" href="${site}"`))
   assert.ok(html.includes(`property="og:url" content="${site}"`))
-  assert.match(html, /<meta name="description" content="[^"]*挖土機/)
+  assert.match(html, /<meta\s+name="description"\s+content="[^"]*挖土機/)
   assert.match(html, /<h1[^>]*>[^<]*挖土機/)
   assert.ok(html.includes('viewport-fit=cover'))
   const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)

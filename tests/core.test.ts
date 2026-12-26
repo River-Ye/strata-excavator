@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Site, CAP, TRUCK, N, zone, grid, TX, TZ, DT, clamp } from '../src/sim'
+import { Site, CAP, TRUCK, TX, TZ } from '../src/sim'
 const approx = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.001, a + ' expected ' + b)
 const tick = (s: Site, n: number, keys = '') => {
   for (let i = 0; i < n; i++) s.step(new Set(keys.split(' ')))
@@ -57,3 +57,30 @@ for (const id of [2, 3])
     tick(s, 150)
     assert.ok(s.m.done)
   })
+
+for (const [frames, aligned] of [
+  [41, false],
+  [53, true],
+  [70, false],
+] as const) {
+  test(`裝車提示須考慮翻斗與散落範圍（迴轉 ${frames} 幀）`, () => {
+    const s = new Site(1)
+    tick(s, 150, 'Space')
+    tick(s, frames, 'KeyQ')
+    approx(s.m.load, CAP)
+    assert.equal(s.aimedAtTruck(false), aligned)
+    tick(s, 190, 'Space')
+    if (aligned) approx(s.m.truck, CAP)
+    else assert.ok(s.m.truck < CAP - 0.01)
+  })
+}
+
+test('擬真模式使用鏟斗實際伸距，降低到車斗以下不應顯示對準', () => {
+  const s = new Site(1)
+  tick(s, 150, 'Space')
+  tick(s, 53, 'KeyQ')
+  assert.equal(s.aimedAtTruck(true), true)
+  s.m.b = -0.1
+  s.m.s = -1.1
+  assert.equal(s.aimedAtTruck(true), false)
+})

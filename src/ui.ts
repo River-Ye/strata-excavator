@@ -2,7 +2,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Camera,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -15,7 +14,6 @@ import {
   Gamepad2,
   HardHat,
   Layers,
-  MapPin,
   Maximize,
   Minimize,
   Mouse,
@@ -196,13 +194,10 @@ export function hud(s: Site, cfg: Settings) {
         ? '裝載量 ' + m.truck.toFixed(2) + ' / ' + TRUCK.toFixed(2) + ' m³'
         : (s.id === 2 ? '坑底 −0.70 m' : '整平 0.00 m') + '　橘挖・藍填・綠合格'
   }
-  const atTruck =
-    Math.abs(s.pin.r * Math.cos(s.angle) + s.m.x - TX) < 2 &&
-    Math.abs(-s.pin.r * Math.sin(s.angle) + s.m.z - TZ) < 1.1
   $('taskTip').textContent = s.blocked
     ? '遇到阻擋，請先抬高機臂'
     : s.assist ||
-      (s.id === 1 && atTruck && m.load > 0.01
+      (s.id === 1 && m.load > 0.005 && s.aimedAtTruck(cfg.manual)
         ? '已對準車斗'
         : s.progress >= 0.99999 && !m.done
           ? '等待土方穩定…'
@@ -328,14 +323,25 @@ const button = (id: string, title: string, node: IconNode, sub = '') =>
   '</div>' +
   icon(ChevronRight, 16) +
   '</button>'
-export function contents(
-  page: Page,
-  sites: Site[],
-  id: number,
-  cfg: Settings,
-  saved: string,
-  restoreTime = ''
-) {
+// Update the existing controls so a range drag, keyboard focus and mobile scroll
+// position all survive a quality change.
+export function syncGraphics(cfg: Settings) {
+  const custom = Object.entries(presets[cfg.quality]).some(([k, v]) => cfg[k as keyof Settings] !== v)
+  $('qualityTitle').textContent = custom ? '畫質預設・已自訂' : '畫質預設'
+  document.querySelectorAll('.presets button').forEach((button, i) => {
+    const active = !custom && i === cfg.quality
+    button.classList.toggle('selected', active)
+    button.setAttribute('aria-pressed', String(active))
+  })
+  $<HTMLInputElement>('resolution').value = String(cfg.scale)
+  $('scale').textContent = cfg.scale + '%'
+  for (const key of ['shadow', 'reflection', 'particles'] as const) {
+    document.querySelector<HTMLSelectElement>(`select[data-opt="${key}"]`)!.value = String(cfg[key])
+  }
+  $<HTMLInputElement>('hints').checked = cfg.hints
+}
+
+export function contents(page: Page, sites: Site[], id: number, saved: string, restoreTime = '') {
   const heading = {
     jobs: '選擇工地',
     pause: '遊戲暫停',
@@ -425,9 +431,9 @@ export function contents(
       '</p>' +
       button('save', '立即儲存', Save) +
       button('export', '匯出備份', ArrowUpFromLine, '下載所有工地、機具狀態與設定') +
-      button('import', '匯入備份', ArrowDownToLine, '從這台電腦選擇 STRATA 存檔') +
+      button('import', '匯入備份', ArrowDownToLine, '從此裝置選擇 STRATA 存檔') +
       button('reset', '重設目前工地', RotateCcw) +
-      '<p>進度儲存在這個瀏覽器。換電腦、換網址或清除網站資料前，請先匯出備份。</p>'
+      '<p>進度儲存在這個瀏覽器。換裝置、換網址或清除網站資料前，請先匯出備份。</p>'
     )
   if (page === 'help' && document.body.classList.contains('touch'))
     return (
@@ -478,45 +484,21 @@ export function contents(
     '<select data-opt="' +
     k +
     '">' +
-    items
-      .map(
-        (a, i) => '<option value="' + i + '" ' + (cfg[k] === i ? 'selected' : '') + '>' + a + '</option>'
-      )
-      .join('') +
+    items.map((a, i) => '<option value="' + i + '">' + a + '</option>').join('') +
     '</select></label>'
-  const custom = Object.entries(presets[cfg.quality]).some(([k, v]) => cfg[k as keyof Settings] !== v)
   return (
     top +
     tabs +
     '<label class="audio-row">' +
     icon(Volume2, 17) +
     '音效音量<input id="volume" aria-label="音效音量" type="range" min="0" max="100" step="1"><b id="volumeValue"></b></label>' +
-    '<h3>畫質預設 ' +
-    (custom ? '・已自訂' : '') +
-    '</h3><div class="presets">' +
-    quality
-      .map(
-        (t, i) =>
-          '<button data-action="quality' +
-          i +
-          '" class="' +
-          (!custom && cfg.quality === i ? 'selected' : '') +
-          '">' +
-          t +
-          '</button>'
-      )
-      .join('') +
-    '</div><label>渲染解析度 <input id="resolution" type="range" min="50" max="160" step="5" value="' +
-    cfg.scale +
-    '"><b id="scale">' +
-    cfg.scale +
-    '%</b></label>' +
+    '<h3 id="qualityTitle"></h3><div class="presets">' +
+    quality.map((t, i) => '<button data-action="quality' + i + '">' + t + '</button>').join('') +
+    '</div><label>渲染解析度 <input id="resolution" type="range" min="50" max="160" step="5"><b id="scale"></b></label>' +
     select('shadow', '陰影', ['關閉', '低', '高', '極致']) +
     select('reflection', '環境反射', ['關閉', '標準', '增強']) +
     select('particles', '粒子與揚塵', ['精簡', '低', '高', '極致']) +
-    '<label>操作提示、落點與小地圖<input id="hints" type="checkbox" ' +
-    (cfg.hints ? 'checked' : '') +
-    '></label>' +
+    '<label>操作提示、落點與小地圖<input id="hints" type="checkbox"></label>' +
     primary('close', '返回工地')
   )
 }

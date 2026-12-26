@@ -7,11 +7,11 @@
 }
 :root {
   color-scheme: dark;
-  --gold:#ffc438;
-  --panel:rgba(18,24,29,0.89);
-  --edge:rgba(255,255,255,0.14);
-  --p:clamp(16px,2.15vw,36px);
-  --data:'Barlow Condensed',sans-serif;
+  --gold: #ffc438;
+  --panel: rgba(18, 24, 29, 0.89);
+  --edge: rgba(255, 255, 255, 0.14);
+  --p: clamp(16px, 2.15vw, 36px);
+  --data: 'Barlow Condensed', sans-serif;
   font:
     500 15px Barlow,
     'PingFang TC',
@@ -183,7 +183,8 @@ header {
 .audio-row svg {
   color: #ffe1a1;
 }
-#volumeValue, #scale {
+#volumeValue,
+#scale {
   min-width: 42px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -646,7 +647,7 @@ input[type='range'] {
 }
 @media (max-width: 580px) {
   :root {
-    --p:10px;
+    --p: 10px;
   }
   .word {
     padding: 0 8px;
@@ -677,20 +678,22 @@ input[type='range'] {
   }
 }
 @media (max-width: 390px) {
-  .brand .word, .brand i {
+  .brand .word,
+  .brand i {
     display: none;
   }
   .navigation {
     gap: 3px;
   }
-  .choices button, .tools button {
+  .choices button,
+  .tools button {
     width: 30px;
     padding: 0;
   }
 }
 @media (max-height: 580px) {
   :root {
-    --p:12px;
+    --p: 12px;
   }
   #keys,
   .compass {

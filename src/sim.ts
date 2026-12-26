@@ -13,7 +13,12 @@ export const zone = (x: number, z: number) => Math.abs(x - 5.25) <= 1.001 && Mat
 export const clearOfTruck = (x: number, z: number) =>
   x < TX - 4.7 || x > TX + 7.1 || Math.abs(z - TZ) > 3.72
 const bed = (x: number, z: number) => Math.abs(x - TX) < 2.3 && Math.abs(z - TZ) < 1.225
-const { sin, cos, atan2, acos, hypot, abs, min, max, PI } = Math
+const { sin, cos, atan2, acos, hypot, abs, min, max } = Math
+const TOOTH_REACH = 1.25,
+  SPILL_WIDTH = 0.49,
+  SPILL_START = -2.1,
+  DUMP_ANGLE = -0.91
+const assistedReach = (r: number) => clamp(r, 4.8, 6.85)
 const approach = (a: number, b: number, step: number) => a + clamp(b - a, -step, step)
 export const wrap = (a: number) => atan2(sin(a), cos(a))
 export type Drop = { x: number; y: number; z: number; v: number; vy: number }
@@ -99,9 +104,7 @@ export class Site {
   }
   get baseY() {
     const { x, z } = this.m
-    return (
-      (this.at(x + 0.8, z) + this.at(x - 0.8, z) + this.at(x, z + 0.8) + this.at(x, z - 0.8)) * 0.25
-    )
+    return (this.at(x + 0.8, z) + this.at(x - 0.8, z) + this.at(x, z + 0.8) + this.at(x, z - 0.8)) * 0.25
   }
   at(x: number, z: number) {
     return this.h[grid(clamp(x, -24, 24), clamp(z, -24, 24))]
@@ -116,7 +119,21 @@ export class Site {
   get tip() {
     const p = this.pin,
       k = this.m.k
-    return this.point(p.r + 1.25 * cos(k), p.y + 1.25 * sin(k))
+    return this.point(p.r + TOOTH_REACH * cos(k), p.y + TOOTH_REACH * sin(k))
+  }
+  // The pin can be over the truck while the teeth spill outside it. Check the
+  // four corners swept by the soil as the bucket tips, including lateral spread.
+  aimedAtTruck(manual: boolean) {
+    const { r, y } = this.pin
+    if (manual && y - TOOTH_REACH < 2.65) return false
+    const reach = manual ? r : assistedReach(r)
+    const dx = SPILL_WIDTH * sin(this.angle),
+      dz = SPILL_WIDTH * cos(this.angle)
+    for (const k of [SPILL_START, manual ? -0.25 : DUMP_ANGLE]) {
+      const { x, z } = this.point(reach + TOOTH_REACH * cos(k), y)
+      if (!bed(x - dx, z - dz) || !bed(x + dx, z + dz)) return false
+    }
+    return true
   }
   // Closed-form two-link inverse kinematics, clamped before acos.
   private solve(r: number, y: number) {
@@ -142,7 +159,7 @@ export class Site {
       p = this.pin
     if (!this.wasSpace) {
       this.autoStep = m.load > 0.005 ? 4 : 1
-      this.index = clamp(p.r, 4.8, 6.85)
+      this.index = assistedReach(p.r)
       this.phase = this.at(this.tip.x, this.tip.z)
       this.wobble = this.id >= 2 ? this.target : -2.85
     }
@@ -170,7 +187,7 @@ export class Site {
     if (n === 4 || n === 5) {
       r = this.index
       h = max(p.y, 3.94, this.baseY + 2.1)
-      k = n === 4 ? min(m.k, -2.94) : -0.91
+      k = n === 4 ? min(m.k, -2.94) : DUMP_ANGLE
       this.assist = n === 4 ? '抬臂準備' : '翻斗卸土'
     }
     if (n === 6) {
@@ -268,8 +285,7 @@ export class Site {
         if (abs(dx * s + dz * c) > 0.7 || abs(dx * c - dz * s) > 0.39) continue
         if (hypot(X(i) - m.x, Z(i) - m.z) < 2.2 || bed(X(i), Z(i))) continue
         let y = max(t.y, -3.3)
-        if (this.id >= 2 && zone(X(i), Z(i)) && (this.fast || this.autoStep > 0))
-          y = max(y, this.target)
+        if (this.id >= 2 && zone(X(i), Z(i)) && (this.fast || this.autoStep > 0)) y = max(y, this.target)
         const depth = min(this.h[i] - y, amount * (0.45 + 0.55 * cos(m.k + 2.45)))
         if (depth > 0) {
           idx.push(i)
@@ -369,10 +385,10 @@ export class Site {
     const move = hypot(t.x - prev.x, t.y - prev.y, t.z - prev.z)
     this.work = move + abs(turn) + abs(walk)
     if (move > 0.00001) this.cut(t, min(0.14, move * 2.15))
-    if (m.load > 0.000001 && m.k > -2.1 && this.autoStep !== 1 && this.autoStep !== 2) {
-      const tilt = clamp((m.k + 2.1) / 1.03, 0, 1)
+    if (m.load > 0.000001 && m.k > SPILL_START && this.autoStep !== 1 && this.autoStep !== 2) {
+      const tilt = clamp((m.k - SPILL_START) / 1.03, 0, 1)
       const spill = tilt * (2.75 * tilt + 0.3 + this.work * 2) * DT
-      const side = 0.49 * sin(this.tick * 2.4)
+      const side = SPILL_WIDTH * sin(this.tick * 2.4)
       this.discharge(spill, t.x + side * sin(this.angle), t.y, t.z + side * cos(this.angle))
       if (m.load < 1e-6) m.load = 0
     }

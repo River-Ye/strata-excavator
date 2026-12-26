@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 const base = process.env.GAME || 'http://127.0.0.1:54521/strata/',
   out = process.env.OUT || 'qa'
 await mkdir(out, { recursive: true })

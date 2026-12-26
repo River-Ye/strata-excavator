@@ -38,9 +38,7 @@ function bool(x: unknown) {
 export function decode(text: string) {
   requireValid(text.length <= MAX_BYTES)
   const a = JSON.parse(text)
-  requireValid(
-    a?.game === 'STRATA' && a.version === 1 && Array.isArray(a.sites) && a.sites.length === 4
-  )
+  requireValid(a?.game === 'STRATA' && a.version === 1 && Array.isArray(a.sites) && a.sites.length === 4)
   const p = a.settings,
     active = num(a.active, 0, 3, true)
   const settings: Settings = {

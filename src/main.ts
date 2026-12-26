@@ -5,7 +5,19 @@ import { createScene } from './scene'
 import { Site, DT, CAP } from './sim'
 import { createSound, motion, snapshot as soundSnapshot } from './sound'
 import { blank, database, encode, decode, MAX_BYTES, presets } from './save'
-import { setup, $, notify, setSoundIcon, setLabels, contents, hud, modes, views, type Page } from './ui'
+import {
+  setup,
+  $,
+  notify,
+  setSoundIcon,
+  setLabels,
+  syncGraphics,
+  contents,
+  hud,
+  modes,
+  views,
+  type Page,
+} from './ui'
 
 setup()
 const canvas = $<HTMLCanvasElement>('game'),
@@ -125,7 +137,6 @@ function show(p: Page) {
     p,
     state.sites,
     state.active,
-    cfg(),
     lastWrite,
     importing ? new Date(importing.saved).toLocaleString('zh-TW') : ''
   )
@@ -135,6 +146,7 @@ function show(p: Page) {
   feedback.setAttribute('role', 'status')
   panel.append(feedback)
   if (p === 'settings') {
+    syncGraphics(cfg())
     $<HTMLInputElement>('volume').value = String(sound.level())
     $('volumeValue').textContent = sound.level() + '%'
   }
@@ -153,8 +165,11 @@ function close() {
   void save()
 }
 function camera() {
-  cfg().view = (cfg().view + 1) % 3
-  modeChange()
+  cfg().view = (cfg().view + 1) % views.length
+  // Looking around must not cancel a held key, an active scoop or slow mode.
+  dirty = true
+  lastDraw = -1
+  $('view').textContent = views[cfg().view]
   notify(views[cfg().view], 1100)
 }
 function controls() {
@@ -205,7 +220,7 @@ async function action(a: string) {
     Object.assign(cfg(), presets[quality], { quality })
     dirty = true
     update()
-    show('settings')
+    syncGraphics(cfg())
   } else if (a === 'save') {
     await save(true)
     if ($('saved')) $('saved').textContent = lastWrite
@@ -284,7 +299,7 @@ panel.addEventListener('change', (e) => {
   if (k) cfg()[k] = Number(el.value)
   dirty = true
   update()
-  show('settings')
+  syncGraphics(cfg())
 })
 panel.addEventListener('cancel', (e) => {
   e.preventDefault()

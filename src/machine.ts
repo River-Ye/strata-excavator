@@ -93,10 +93,7 @@ class Parts {
     this.pin(S, x, y, 0, r * 0.35, w + 0.056, 6)
   }
   tube(c: number, r: number, points: Vec[], seg = 12) {
-    this.add(
-      new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => V(...p))), seg, r, 7, false),
-      c
-    )
+    this.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => V(...p))), seg, r, 7, false), c)
   }
   plate(c: number, z: number, d: number, outline: XY[], bev = 0) {
     const path = new T.Shape(outline.map((p) => new T.Vector2(...p)))

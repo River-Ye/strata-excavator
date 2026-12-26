@@ -50,14 +50,7 @@ export function makeTruck(): { root: THREE.Group; setFill: (fraction: number) =>
     if (rot) g.rotateZ(rot)
     add(g, [x, y, z], c, kind)
   }
-  function rod(
-    start: Point,
-    end: Point,
-    radius: number,
-    c: number,
-    kind: Finish = 'metal',
-    sides = 10
-  ) {
+  function rod(start: Point, end: Point, radius: number, c: number, kind: Finish = 'metal', sides = 10) {
     const a = new THREE.Vector3(...start),
       b = new THREE.Vector3(...end)
     const axis = b.clone().sub(a)
@@ -236,12 +229,7 @@ export function makeTruck(): { root: THREE.Group; setFill: (fraction: number) =>
       side(4.499, y, 1.492, 0.013, h - 0.036, 0.201, 0x96b2bc, 'glass')
     }
     // Steering wheel arches and door footholds
-    add(
-      new THREE.TorusGeometry(0.656, 0.071, 7, 24, Math.PI),
-      [3.531, 0.57, s * 1.182],
-      frame,
-      'rubber'
-    )
+    add(new THREE.TorusGeometry(0.656, 0.071, 7, 24, Math.PI), [3.531, 0.57, s * 1.182], frame, 'rubber')
     side(2.863, 0.997, 1.025, 0.24, 0.554, 0.367, white)
     side(4.276, 0.913, 1.041, 0.291, 0.766, 0.35, frame, 'rubber')
     for (const y of [0.516, 0.806, 1.095]) side(4.283, y, 1.104, 0.351, 0.047, 0.311, steel, 'metal')
