@@ -34,6 +34,7 @@ import {
   createElement,
   type IconNode,
 } from 'lucide'
+import { nextMission } from './gameAds'
 import { type Settings, presets } from './save'
 import { type Site, TX, TZ, TRUCK, CAP, clamp } from './sim'
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -381,17 +382,23 @@ export function contents(page: Page, sites: Site[], id: number, saved: string, r
         .join('') +
       guideLink
     )
-  if (page === 'win')
+  if (page === 'win') {
+    const next = nextMission(
+      id,
+      sites.map((s) => s.m.done)
+    )
     return (
       top +
       '<p>' +
       modes[id] +
       '已達到施工要求。你可以留在目前工地繼續操作。</p>' +
+      (next ? button('next', '下一個任務', glyphs[next], modes[next]) : '') +
       button('jobs', '選擇其他工地', HardHat) +
       button('reset', '重新挑戰', RotateCcw) +
       primary('close', '繼續操作') +
       guideLink
     )
+  }
   if (page === 'reset')
     return (
       top +

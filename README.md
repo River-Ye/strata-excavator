@@ -61,9 +61,19 @@ npm run dev
 
 ## 攻略與廣告
 
-只有在頂層視窗開啟正式站的 `/guide.html` 時才會載入 Google AdSense。遊戲操作畫面、[隱私權說明](https://strata.riverye.com/privacy.html)、嵌入頁面、本機開發與 Docker 均不請求廣告。若自行部署到其他網域，請移除或改用自己的 `public/ads.txt`，並更新網頁的正式網址與網站地圖。
+一般 AdSense 展示廣告只放在正式站的 [施工攻略](https://strata.riverye.com/guide.html)。遊戲內使用獨立的 [H5 Games Ads](https://developers.google.com/ad-placement/docs/placement-types)，預設關閉。[隱私權說明](https://strata.riverye.com/privacy.html)、嵌入頁面、本機開發與 Docker 不會請求廣告。若自行部署，請移除或改用自己的 `public/ads.txt`，並更新網頁的正式網址與網站地圖。
 
-在本機執行 `npm run build` 和 `npx playwright install --only-shell chromium` 後，以 `npm run test:guide` 驗證正式站、封鎖廣告、嵌入與本機情境。測試會在離線環境中模擬廣告程式，不會產生真實廣告曝光。請勿點擊自己的廣告來測試。
+- 玩家按下暫停、Esc 或 P 時才有 `pause` 廣告機會。關閉後仍停在暫停選單。
+- 完工先顯示結果並儲存進度。按「下一個任務」進入尚未完成的工地時才有 `next` 廣告機會。繼續施工、重新挑戰與一般切換工地都不會叫出廣告。
+- 前景遊玩滿 45 秒才開始，播放後至少再玩 180 秒。廣告顯示時凍結模擬、暫停操控並靜音。未就緒、無廣告、被阻擋或瀏覽器進入全螢幕時直接略過。
+
+### 啟用與停用遊戲廣告
+
+1. 取得 [Google H5 Games Ads 核准](https://developers.google.com/ad-placement/docs/signup)。一般 AdSense 內容廣告核准不代表遊戲廣告也已核准。
+2. 在 AdSense 自動廣告中將 `https://strata.riverye.com/` 設為[僅排除此網頁](https://support.google.com/adsense/answer/9262311?hl=zh-Hant)，等設定生效。核對同意管理訊息涵蓋此站。程式只在這個精確路徑、頂層視窗載入 H5 程式。
+3. 在原始 GitHub 儲存庫的 Settings → Secrets and variables → Actions → Variables 將 `STRATA_H5_GAMES` 設為 `approved`，再於 `main` 手動執行 Pages 工作流程或推送新版。清除變數後重新部署即可停用。網址參數不能開啟廣告。
+
+在本機執行 `npm run build` 和 `npx playwright install --only-shell chromium` 後，以 `npm run test:guide` 驗證正式站、封鎖廣告、嵌入與本機情境。另執行 `npm run test:game-ads` 檢查暫停、靜音、廣告關閉和無廣告的操作。測試會在離線環境中模擬廣告程式，不會產生真實廣告曝光。請勿點擊自己的廣告來測試。
 
 ## GitHub Actions 與 Pages
 
@@ -71,7 +81,7 @@ npm run dev
 
 1. 使用鎖定的套件版本執行 Prettier、Oxlint、TypeScript、單元測試與 Vite 正式建置。
 2. 用 Docker Compose 啟動遊戲，比對首頁與引擎音效，確認無法透過網站讀取原始碼。
-3. 讓兩個獨立的 Chromium 工作分別用桌機鍵盤滑鼠和手機觸控模擬，操作同一份 `dist/`，完成砂石車裝載並重新載入確認進度。桌機工作也會執行攻略頁離線測試。通關失敗時可下載當次的畫面截圖。
+3. 讓兩個獨立的 Chromium 工作分別用桌機鍵盤滑鼠和手機觸控模擬，操作同一份 `dist/`，完成砂石車裝載並重新載入確認進度。桌機工作也會執行攻略頁與遊戲廣告離線測試。通關失敗時可下載當次的畫面截圖。
 
 推送到 `main` 或手動執行 `main` 的工作流程，全部檢查通過後才會自動發布到 [strata.riverye.com](https://strata.riverye.com/)。發布前會再次核對 `main` 的最新提交，避免較早的流程蓋過新版。其他分支、PR 或測試未通過時，都不會更新正式站。
 

@@ -1,6 +1,7 @@
 import './style.css'
 import './touch.css'
 import { bindTouch } from './touch'
+import { initGameAds, nextMission } from './gameAds'
 import { createScene } from './scene'
 import { Site, DT, CAP } from './sim'
 import { createSound, motion, snapshot as soundSnapshot } from './sound'
@@ -28,11 +29,44 @@ const state = blank()
 const sound = createSound(notify)
 setSoundIcon(sound.level())
 let focused = !document.hidden
+let inBreak = false
+let advertising: ReturnType<typeof initGameAds>
+const controlsDuringBreak = [canvas, document.querySelector('header')!, $('touchControls')]
+function lockForBreak(late: boolean) {
+  const wasOpen = panel.open
+  // A native modal sits above Google's iframe, so remove it before requesting the break.
+  inBreak = true
+  clear()
+  if (panel.open) panel.close()
+  for (const node of controlsDuringBreak) node.inert = true
+  sound.silence()
+  void save()
+  return () => {
+    for (const node of controlsDuringBreak) node.inert = false
+    inBreak = false
+    prev = performance.now()
+    if (late) {
+      if (wasOpen) panel.showModal()
+      else show('pause')
+    }
+  }
+}
+function atBreak(type: 'pause' | 'next', resume: () => void) {
+  if (inBreak) return
+  if (!advertising || !focused || document.hidden || document.fullscreenElement) return resume()
+  advertising.ads.place(type, resume)
+}
+function pauseGame() {
+  // Skip a break if another finger or control is still operating the machine.
+  if (pointer !== null || touch.active || held.size > Number(held.has('manual'))) return show('pause')
+  atBreak('pause', () => show('pause'))
+}
 function syncSound() {
-  sound.active(focused && !document.hidden && !panel.open)
+  sound.active(focused && !document.hidden && !panel.open && !inBreak)
 }
 function toggleSound() {
   sound.toggle()
+  advertising?.setSound(sound.level() > 0)
   setSoundIcon(sound.level())
   notify(sound.level() ? '音效音量　' + sound.level() + '%' : '已靜音', 1100)
 }
@@ -141,6 +175,12 @@ function show(p: Page) {
     importing ? new Date(importing.saved).toLocaleString('zh-TW') : ''
   )
   if (p === 'help') panel.append(gameIntro)
+  const nextButton = panel.querySelector('[data-action="next"]')
+  if (p === 'win' && advertising && nextButton) {
+    const hint = document.createElement('p')
+    hint.textContent = '前往下一個任務時可能會播放廣告。'
+    nextButton.after(hint)
+  }
   const feedback = document.createElement('div')
   feedback.id = 'dialogNote'
   feedback.setAttribute('role', 'status')
@@ -192,16 +232,23 @@ function exportFile() {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
+function switchSite(id: number) {
+  clear()
+  state.active = id
+  site().clear()
+  game.reset()
+  close()
+  notify(modes[id])
+}
 async function action(a: string) {
   if (a === 'close') close()
-  else if (a.startsWith('site')) {
-    const id = Number(a.at(-1))
-    clear()
-    state.active = id
-    site().clear()
-    game.reset()
-    close()
-    notify(modes[id])
+  else if (a.startsWith('site')) switchSite(Number(a.at(-1)))
+  else if (a === 'next' && page === 'win') {
+    const next = nextMission(
+      state.active,
+      state.sites.map((s) => s.m.done)
+    )
+    if (next) atBreak('next', () => switchSite(next))
   } else if (a === 'full') {
     try {
       if (document.fullscreenElement) await document.exitFullscreen()
@@ -284,6 +331,7 @@ panel.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement
   if (el.id === 'volume') {
     sound.setLevel(el.valueAsNumber)
+    advertising?.setSound(sound.level() > 0)
     $('volumeValue').textContent = sound.level() + '%'
     setSoundIcon(sound.level())
     return
@@ -309,7 +357,7 @@ $('sound').onclick = toggleSound
 window.addEventListener(
   'pointerdown',
   (e) => {
-    if (!$('sound').contains(e.target as Node)) sound.activate()
+    if (!inBreak && !$('sound').contains(e.target as Node)) sound.activate()
   },
   { capture: true }
 )
@@ -317,7 +365,7 @@ window.addEventListener(
 window.addEventListener(
   'pointerup',
   (e) => {
-    if (e.pointerType === 'touch' && !$('sound').contains(e.target as Node)) sound.activate()
+    if (!inBreak && e.pointerType === 'touch' && !$('sound').contains(e.target as Node)) sound.activate()
   },
   { capture: true }
 )
@@ -325,7 +373,7 @@ $('camera').onclick = camera
 $('control').onclick = controls
 $('jobs').onclick = () => show('jobs')
 $('options').onclick = () => show('settings')
-$('pause').onclick = () => show('pause')
+$('pause').onclick = pauseGame
 $('help').onclick = () => show('help')
 const commands = new Set(
   'KeyA KeyD KeyW KeyS KeyQ KeyE KeyI KeyK KeyJ KeyL KeyU KeyO KeyR KeyF ArrowLeft ArrowRight ArrowUp ArrowDown Space ShiftLeft ShiftRight'.split(
@@ -333,7 +381,7 @@ const commands = new Set(
   )
 )
 window.addEventListener('keydown', (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return
+  if (inBreak || e.altKey || e.ctrlKey || e.metaKey) return
   if (!e.repeat && e.code !== 'KeyB') sound.activate()
   if (panel.open) return
   if (commands.has(e.code)) {
@@ -369,7 +417,7 @@ window.addEventListener('keydown', (e) => {
     case 'Escape':
     case 'KeyP':
       e.preventDefault()
-      show('pause')
+      pauseGame()
       break
   }
 })
@@ -403,7 +451,7 @@ document.addEventListener('visibilitychange', () => {
 })
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
-  if (panel.open || e.pointerType === 'touch') return
+  if (inBreak || panel.open || e.pointerType === 'touch') return
   canvas.setPointerCapture(e.pointerId)
   pointer = e.pointerId
   button = e.button
@@ -435,13 +483,18 @@ canvas.addEventListener(
   { passive: false }
 )
 let lastDirty = 0
+let lastOperation = -Infinity
 function frame(now: number) {
   const elapsed = Math.min(0.15, (now - prev) / 1000)
   prev = now
   const s = site(),
     m = s.m
   const keys = touch.keys(held, cfg().manual)
-  if (!panel.open && !document.hidden) {
+  if (!inBreak && !panel.open && !document.hidden) {
+    if (advertising && focused) {
+      if (pointer !== null || touch.active || keys.size > Number(keys.has('manual'))) lastOperation = now
+      if (now - lastOperation < 15000) advertising.ads.play(Math.max(0, elapsed))
+    }
     accumulator += Math.max(0, elapsed)
     if (cfg().manual) keys.add('manual')
     else keys.delete('manual')
@@ -466,6 +519,10 @@ function frame(now: number) {
       show('win')
       void save()
     }
+  }
+  if (inBreak) {
+    requestAnimationFrame(frame)
+    return
   }
   const redraw =
     lastDraw < 0 || now - lastDirty < 1600 || now - lastDraw > 350 || keys.size > Number(cfg().manual)
@@ -503,6 +560,11 @@ async function init() {
       // Keep the introductory text available in the in-game help panel.
       if (!panel.open) panel.append(gameIntro)
       $('startup').remove()
+      advertising = initGameAds(
+        import.meta.env.VITE_H5_GAMES_APPROVED === 'true',
+        sound.level() > 0,
+        lockForBreak
+      )
     })
   )
 }

@@ -33,6 +33,12 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/src/main.ts)" = 404
       - if: always()
         run: docker compose down
+      # Keep the Docker comparison on the ordinary build. Only enable H5 on the canonical Pages site.
+      - name: Build approved H5 Games edition
+        if: github.repository == 'River-Ye/strata-excavator' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.STRATA_H5_GAMES == 'approved'
+        run: npm run build
+        env:
+          VITE_H5_GAMES_APPROVED: 'true'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: game
@@ -66,7 +72,9 @@ jobs:
           name: game
           path: dist/
       - if: matrix.device == 'desktop'
-        run: npm run test:guide
+        run: |
+          npm run test:guide
+          npm run test:game-ads
       - run: npm run test:e2e -- ${{ matrix.device }}
         env:
           RENDERER: software

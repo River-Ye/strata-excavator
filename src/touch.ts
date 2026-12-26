@@ -29,6 +29,9 @@ export function stick(dx: number, dy: number) {
 export class TouchInput {
   private contacts = new Map<number, { pad: Pad; axes: Direction[] }>()
   precision = false
+  get active() {
+    return this.contacts.size > 0
+  }
 
   begin(id: number, pad: Pad) {
     if (this.contacts.has(id)) return false
@@ -70,6 +73,9 @@ export class TouchInput {
 // Count only contacts that began on the scene, never a thumb held on a control.
 export class CameraGesture {
   private points = new Map<number, { x: number; y: number }>()
+  get active() {
+    return this.points.size > 0
+  }
   begin(id: number, x: number, y: number) {
     if (this.points.size >= 2) return false
     this.points.set(id, { x, y })
@@ -188,6 +194,9 @@ export function bindTouch(
     canvas.addEventListener(name, (e) => camera.end(e.pointerId))
   }
   return {
+    get active() {
+      return pad.active || camera.active
+    },
     keys: (held: Set<string>, manual: boolean) => pad.keys(held, manual),
     clear() {
       pad.clear()

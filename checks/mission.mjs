@@ -150,7 +150,15 @@ async function play(browser, base, mobile) {
     await page.getByRole('heading', { name: '施工完成' }).waitFor()
     assert.equal(await text('#target'), '裝載量 4.80 / 4.80 m³')
     await shot('complete')
-    await click('button.primary[data-action="close"]')
+    assert.match(await text('[data-action="next"]'), /開挖地基/)
+    if (mobile) {
+      await click('[data-action="next"]')
+      assert.equal(await text('#mode'), '開挖地基')
+      await click('#jobs')
+      await click('[data-action="site1"]')
+    } else {
+      await click('button.primary[data-action="close"]')
+    }
     assert.equal(await text('#progress'), '已完成')
     await page.reload()
     await page.locator('#startup').waitFor({ state: 'hidden' })

@@ -149,6 +149,11 @@ function createMix(ctx: AudioContext, report: (message: string) => void) {
   return {
     ctx,
     mix,
+    silence() {
+      master.gain.cancelScheduledValues(ctx.currentTime)
+      master.gain.setValueAtTime(0, ctx.currentTime)
+      targets.set(master.gain, 0)
+    },
     volume(level: number, view: number) {
       if (!level) {
         // Clear the active stroke under the master fade, even when simulation stops.
@@ -212,6 +217,11 @@ export function createSound(report: (message: string) => void) {
     setLevel,
     toggle() {
       setLevel(level() ? 0 : settings.level)
+    },
+    silence() {
+      active = false
+      apply()
+      mix?.silence()
     },
     active(on: boolean) {
       active = on

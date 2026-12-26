@@ -44,7 +44,7 @@ test('遊戲首頁與攻略互連，搜尋引擎可從網站地圖找到攻略',
   assert.doesNotMatch(guide, /noindex/i)
 })
 
-test('遊戲與隱私頁不載入廣告，攻略專屬版位使用已授權的發布商', () => {
+test('遊戲與隱私頁不內嵌一般展示廣告，攻略專屬版位使用已授權的發布商', () => {
   const guide = readFileSync('public/guide.html', 'utf8')
   const privacy = readFileSync('public/privacy.html', 'utf8')
   const seller = readFileSync('public/ads.txt', 'utf8').trim()
