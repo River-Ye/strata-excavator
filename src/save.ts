@@ -126,5 +126,7 @@ export async function database(save?: string): Promise<string | undefined> {
     const request = save == null ? storage.get('local') : storage.put(save, 'local')
     tx.oncomplete = () => resolve(save == null ? request.result : undefined)
     tx.onabort = () => reject(tx.error)
+    // Submit before a reload can tear down the page waiting for the put event.
+    if (save != null) tx.commit?.()
   })
 }

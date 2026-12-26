@@ -75,7 +75,8 @@ let page: Page = 'pause',
   lastWrite = '尚無存檔',
   dirty = false,
   safe = true,
-  writing = false
+  pendingWrites = 0,
+  restoring = false
 let importing: ReturnType<typeof decode> | null = null
 if (!canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
   $('startupStatus').textContent =
@@ -139,15 +140,10 @@ async function save(force = false) {
     if (force) notify('無法寫入本機，請匯出備份')
     return
   }
-  if (writing) {
-    if (force) {
-      await new Promise((resolve) => setTimeout(resolve, 35))
-      await save(true)
-    }
-    return
-  }
-  if (!dirty && !force) return
-  writing = true
+  // Each switch must enqueue its own snapshot immediately, even if IndexedDB
+  // hasn't acknowledged the last one. The shared store serializes these writes.
+  if (restoring || (!dirty && !force)) return
+  pendingWrites++
   dirty = false
   try {
     await database(snapshot())
@@ -158,7 +154,7 @@ async function save(force = false) {
     lastWrite = '儲存失敗，請匯出備份'
     notify(lastWrite)
   } finally {
-    writing = false
+    pendingWrites--
     if ($('saved')) $('saved').textContent = lastWrite
   }
 }
@@ -275,12 +271,12 @@ async function action(a: string) {
   } else if (a === 'export') exportFile()
   else if (a === 'import') $('loadFile').click()
   else if (a === 'commit' && importing) {
-    if (writing) {
+    if (pendingWrites || restoring) {
       message('正在儲存，請稍候再試')
       return
     }
     const next = importing
-    writing = true
+    restoring = true
     try {
       await database(encode(next.sites, next.active, next.settings))
       Object.assign(state, next)
@@ -293,7 +289,7 @@ async function action(a: string) {
     } catch {
       message('無法寫入備份，已保留原有進度。請確認可用空間。')
     } finally {
-      writing = false
+      restoring = false
     }
   } else if (['files', 'help', 'reset', 'settings', 'jobs', 'pause'].includes(a)) show(a as Page)
 }

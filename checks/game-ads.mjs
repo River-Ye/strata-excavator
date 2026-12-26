@@ -109,6 +109,18 @@ async function check(browser, files, mode) {
     if (phone) {
       await resume.tap()
       if (!blocked) await completeOnPhone(page)
+      else {
+        // Back-to-back switches within one task, before the first write can finish.
+        await page.evaluate(() => {
+          for (const id of [2, 1]) {
+            document.querySelector('#jobs').click()
+            document.querySelector('[data-action="site' + id + '"]').click()
+          }
+        })
+        await page.reload()
+        await page.locator('#startup').waitFor({ state: 'hidden' })
+        assert.equal(await page.locator('#mode').textContent(), '砂石車裝載')
+      }
     } else {
       await resume.click()
       await page.waitForFunction(() => !!window.mock?.ready)
@@ -156,7 +168,7 @@ async function check(browser, files, mode) {
     if (phone) await page.locator('#camera').tap()
     else await page.keyboard.press('c')
     assert.equal(await page.locator('#view').textContent(), '駕駛艙')
-    assert.deepEqual(requests, [sdk])
+    assert.deepEqual(requests, blocked ? [sdk, sdk] : [sdk])
     assert.deepEqual(errors, [])
     console.log(
       'PASS H5',
