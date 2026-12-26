@@ -9,9 +9,10 @@
     "check:touch": "node checks/touch.mjs",
     "check:audio": "node checks/audio.mjs",
     "check:chrome": "node checks/play.mjs",
-    "format": "prettier --write src tests checks .github index.html package.json tsconfig.json compose.yaml .prettierrc.json",
-    "format:check": "prettier --check src tests checks .github index.html package.json tsconfig.json compose.yaml .prettierrc.json",
-    "lint": "oxlint --deny-warnings src tests checks",
+    "format": "prettier --write src tests checks public/guide.* public/privacy.html .github index.html package.json tsconfig.json compose.yaml .prettierrc.json",
+    "format:check": "prettier --check src tests checks public/guide.* public/privacy.html .github index.html package.json tsconfig.json compose.yaml .prettierrc.json",
+    "lint": "oxlint --deny-warnings src tests checks public/guide.js",
+    "test:guide": "node checks/guide.mjs",
     "test:e2e": "node checks/mission.mjs",
     "check": "npm run format:check && npm run lint && npm test && npm run build"
   },

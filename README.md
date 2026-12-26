@@ -6,6 +6,8 @@
 
 ![STRATA 第三人稱實機畫面，履帶式挖土機在砂石車旁挖土](public/gameplay.png)
 
+[三關施工攻略](https://strata.riverye.com/guide.html)整理了裝車角度、開挖順序、整地技巧和各裝置的按鍵對照。遊戲中的工地選單、暫停選單與完工畫面也能開啟攻略。看完請切回原分頁繼續玩。
+
 ## 手機與平板
 
 直向、橫向都能玩。左搖桿上下行走、左右轉向，旁邊的「左轉／右轉」讓上車體迴轉。右搖桿控制機臂，搭配「收斗／翻斗」作業。單指拖曳工地環視，兩指開合縮放，按「歸位」重設鏡頭。「精修」會切換慢速操作。
@@ -57,13 +59,19 @@ npm run dev
 
 開發伺服器只監聽本機，網址依終端輸出為準。正式版使用本機啟動器或將 dist 裡的內容放在靜態網站。使用 http 或 https，讓貼圖、字型和模組都能正常載入。
 
+## 攻略與廣告
+
+只有在頂層視窗開啟正式站的 `/guide.html` 時才會載入 Google AdSense。遊戲操作畫面、[隱私權說明](https://strata.riverye.com/privacy.html)、嵌入頁面、本機開發與 Docker 均不請求廣告。若自行部署到其他網域，請移除或改用自己的 `public/ads.txt`，並更新網頁的正式網址與網站地圖。
+
+在本機執行 `npm run build` 和 `npx playwright install --only-shell chromium` 後，以 `npm run test:guide` 驗證正式站、封鎖廣告、嵌入與本機情境。測試會在離線環境中模擬廣告程式，不會產生真實廣告曝光。請勿點擊自己的廣告來測試。
+
 ## GitHub Actions 與 Pages
 
 每次推送任一分支或建立、更新 PR 時，[CI 工作流程](.github/workflows/pages.yml) 會自動執行下列檢查。可在 [Actions](https://github.com/River-Ye/strata-excavator/actions/workflows/pages.yml) 查看結果或手動重跑。
 
 1. 使用鎖定的套件版本執行 Prettier、Oxlint、TypeScript、單元測試與 Vite 正式建置。
 2. 用 Docker Compose 啟動遊戲，比對首頁與引擎音效，確認無法透過網站讀取原始碼。
-3. 讓兩個獨立的 Chromium 工作分別用桌機鍵盤滑鼠和手機觸控模擬，操作同一份 `dist/`，完成砂石車裝載並重新載入確認進度。失敗時可下載當次的畫面截圖。
+3. 讓兩個獨立的 Chromium 工作分別用桌機鍵盤滑鼠和手機觸控模擬，操作同一份 `dist/`，完成砂石車裝載並重新載入確認進度。桌機工作也會執行攻略頁離線測試。通關失敗時可下載當次的畫面截圖。
 
 推送到 `main` 或手動執行 `main` 的工作流程，全部檢查通過後才會自動發布到 [strata.riverye.com](https://strata.riverye.com/)。發布前會再次核對 `main` 的最新提交，避免較早的流程蓋過新版。其他分支、PR 或測試未通過時，都不會更新正式站。
 

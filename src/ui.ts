@@ -1,6 +1,7 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  BookOpen,
   Camera,
   ChevronDown,
   ChevronLeft,
@@ -53,6 +54,7 @@ const hints = [
 ]
 const brand =
   '<svg viewBox="0 0 42 36" width="38" height="33" fill="currentColor"><path d="M13 2h28l-5 8H8zm-6 12h28l-5 8H2zm-1 12h23l-5 8H1z"/></svg><b>STRATA</b>'
+const guideLink = `<a class="fieldGuide" href="./guide.html" target="_blank" rel="noopener" title="在新分頁開啟三關施工攻略">${icon(BookOpen, 17)}施工攻略 ↗</a>`
 const bucket =
   '<svg viewBox="0 0 28 24" width="23" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m5 5 10 4 3-5 4 1-1 10 5 3-11 3C7 22 3 16 5 5Z"/><path d="m9 7 4-6 7 2-3 5M8 11l2 5 3 1"/></svg>'
 function touchControls() {
@@ -96,7 +98,7 @@ export function setup() {
     `
  <div class="shade"></div>
  <header>
-  <div class="group brand"><div class="word">${brand}</div><i></i><button id="jobs" title="選擇工地與任務"><span id="mode"></span>${icon(ChevronDown, 16)}</button></div>
+  <div class="group brand"><div class="word">${brand}</div><i></i><button id="jobs" title="選擇工地與任務"><span id="mode"></span>${icon(ChevronDown, 16)}</button>${guideLink}</div>
   <div class="navigation">
    <div class="group choices"><button id="camera" title="切換視角（C）">${icon(Camera)}<span id="view"></span>${key('C')}</button><i></i><button id="control" title="切換操控（M）">${icon(Gamepad2)}<span id="controlLabel"></span>${key('M')}</button></div>
    <div class="group tools">${symbol('sound', '靜音（B）', Volume2)}${symbol('help', '操作說明（H）', CircleHelp)}${symbol('options', '遊戲設定與存檔', Settings2)}${symbol('pause', '暫停（Esc）', Pause)}</div>
@@ -376,7 +378,8 @@ export function contents(page: Page, sites: Site[], id: number, saved: string, r
             hints[i]
           )
         )
-        .join('')
+        .join('') +
+      guideLink
     )
   if (page === 'win')
     return (
@@ -386,7 +389,8 @@ export function contents(page: Page, sites: Site[], id: number, saved: string, r
       '已達到施工要求。你可以留在目前工地繼續操作。</p>' +
       button('jobs', '選擇其他工地', HardHat) +
       button('reset', '重新挑戰', RotateCcw) +
-      primary('close', '繼續操作')
+      primary('close', '繼續操作') +
+      guideLink
     )
   if (page === 'reset')
     return (
@@ -420,7 +424,8 @@ export function contents(page: Page, sites: Site[], id: number, saved: string, r
         'full',
         document.fullscreenElement ? '結束全螢幕' : '全螢幕',
         document.fullscreenElement ? Minimize : Maximize
-      )
+      ) +
+      guideLink
     )
   if (page === 'files')
     return (

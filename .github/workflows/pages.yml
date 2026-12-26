@@ -65,6 +65,8 @@ jobs:
         with:
           name: game
           path: dist/
+      - if: matrix.device == 'desktop'
+        run: npm run test:guide
       - run: npm run test:e2e -- ${{ matrix.device }}
         env:
           RENDERER: software

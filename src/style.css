@@ -159,6 +159,34 @@ header {
 #jobs svg {
   color: var(--gold);
 }
+.fieldGuide {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.fieldGuide:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+dialog .fieldGuide {
+  margin-top: 10px;
+}
+.brand .fieldGuide {
+  padding: 0 15px 0 4px;
+}
+@media (max-width: 1269px) and (min-width: 1051px),
+  (max-width: 950px) and (min-width: 931px),
+  (max-width: 790px) {
+  .brand .fieldGuide {
+    display: none;
+  }
+}
 .navigation {
   gap: 12px;
 }
