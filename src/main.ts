@@ -1,4 +1,6 @@
 import './style.css'
+import './touch.css'
+import { bindTouch } from './touch'
 import { createScene } from './scene'
 import { Site, DT, CAP } from './sim'
 import { createSound, motion, snapshot as soundSnapshot } from './sound'
@@ -8,6 +10,7 @@ import { setup, $, notify, setSoundIcon, setLabels, contents, hud, modes, views,
 setup()
 const canvas = $<HTMLCanvasElement>('game'),
   panel = $<HTMLDialogElement>('panel')
+const gameIntro = $('gameIntro')
 const held = new Set<string>()
 const state = blank()
 const sound = createSound(notify)
@@ -29,7 +32,8 @@ let page: Page = 'pause',
   writing = false
 let importing: ReturnType<typeof decode> | null = null
 if (!canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
-  $('startup').textContent = '無法啟動 3D 場景。請使用支援 WebGL 2 的 Chrome 或 Safari 並開啟硬體加速。'
+  $('startupStatus').textContent =
+    '無法啟動 3D 場景。請使用支援 WebGL 2 的 Chrome 或 Safari 並開啟硬體加速。'
   throw Error('WebGL 2 unavailable')
 }
 const game = createScene(canvas)
@@ -44,9 +48,23 @@ let pointer: number | null = null,
   button = 0,
   x = 0,
   y = 0
+const touch = bindTouch(canvas, {
+  camera(dx, dy, zoom) {
+    if (zoom) game.zoom(zoom)
+    else game.orbitDrag(dx, dy)
+    lastDraw = -1
+  },
+  reset() {
+    game.reset()
+    lastDraw = -1
+    notify('鏡頭已歸位', 900)
+  },
+  notify: (message) => notify(message, 1100),
+})
 let clean = false
 function clear() {
   held.clear()
+  touch.clear()
   pointer = null
   site().clear()
   accumulator = 0
@@ -111,6 +129,7 @@ function show(p: Page) {
     lastWrite,
     importing ? new Date(importing.saved).toLocaleString('zh-TW') : ''
   )
+  if (p === 'help') panel.append(gameIntro)
   const feedback = document.createElement('div')
   feedback.id = 'dialogNote'
   feedback.setAttribute('role', 'status')
@@ -141,6 +160,10 @@ function camera() {
 function controls() {
   cfg().manual = !cfg().manual
   modeChange()
+  if (document.body.classList.contains('touch')) {
+    notify(cfg().manual ? '擬真・右桿上下大臂、左右小臂' : '簡易・右桿升降伸縮，長按挖卸')
+    return
+  }
   notify(cfg().manual ? '擬真操控　I K・J L・U O 分別控制關節' : '簡易操控　左鍵拖曳機臂，R／F 收放鏟斗')
 }
 function message(t: string) {
@@ -275,6 +298,14 @@ window.addEventListener(
   },
   { capture: true }
 )
+// Touch browsers can require the end of a gesture before resuming Web Audio.
+window.addEventListener(
+  'pointerup',
+  (e) => {
+    if (e.pointerType === 'touch' && !$('sound').contains(e.target as Node)) sound.activate()
+  },
+  { capture: true }
+)
 $('camera').onclick = camera
 $('control').onclick = controls
 $('jobs').onclick = () => show('jobs')
@@ -315,6 +346,7 @@ window.addEventListener('keydown', (e) => {
       break
     case 'Tab':
       e.preventDefault()
+      touch.clear()
       clean = !clean
       document.body.classList.toggle('clean', clean)
       lastDraw = -1
@@ -339,8 +371,12 @@ window.addEventListener('blur', () => {
   clear()
   void save()
 })
-window.addEventListener('resize', update)
+window.addEventListener('resize', () => {
+  touch.clear()
+  update()
+})
 window.addEventListener('pagehide', () => {
+  clear()
   sound.active(false)
   void save()
 })
@@ -352,7 +388,7 @@ document.addEventListener('visibilitychange', () => {
 })
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
-  if (panel.open) return
+  if (panel.open || e.pointerType === 'touch') return
   canvas.setPointerCapture(e.pointerId)
   pointer = e.pointerId
   button = e.button
@@ -371,8 +407,8 @@ canvas.onpointermove = (e) => {
   } else game.orbitDrag(dx, dy)
   lastDraw = -1
 }
-canvas.onlostpointercapture = canvas.onpointercancel = () => {
-  pointer = null
+canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+  if (pointer === e.pointerId) pointer = null
 }
 canvas.addEventListener(
   'wheel',
@@ -389,14 +425,15 @@ function frame(now: number) {
   prev = now
   const s = site(),
     m = s.m
+  const keys = touch.keys(held, cfg().manual)
   if (!panel.open && !document.hidden) {
     accumulator += Math.max(0, elapsed)
-    if (cfg().manual) held.add('manual')
-    else held.delete('manual')
+    if (cfg().manual) keys.add('manual')
+    else keys.delete('manual')
     const finished = m.done
     const before = sound.listening && accumulator >= DT ? soundSnapshot(s) : null
     while (accumulator >= DT) {
-      s.step(held)
+      s.step(keys)
       accumulator -= DT
     }
     if (before) {
@@ -416,7 +453,7 @@ function frame(now: number) {
     }
   }
   const redraw =
-    lastDraw < 0 || now - lastDirty < 1600 || now - lastDraw > 350 || held.size > Number(cfg().manual)
+    lastDraw < 0 || now - lastDirty < 1600 || now - lastDraw > 350 || keys.size > Number(cfg().manual)
   if (redraw) {
     game.render(s, clean ? { ...cfg(), hints: false } : cfg(), elapsed)
     lastDraw = now
@@ -446,8 +483,14 @@ async function init() {
   }, 8000)
   prev = performance.now()
   requestAnimationFrame(frame)
-  requestAnimationFrame(() => requestAnimationFrame(() => $('startup').remove()))
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      // Keep the introductory text available in the in-game help panel.
+      if (!panel.open) panel.append(gameIntro)
+      $('startup').remove()
+    })
+  )
 }
 init().catch(() => {
-  $('startup').textContent = '載入失敗，請重新啟動遊戲。'
+  $('startupStatus').textContent = '載入失敗，請重新啟動遊戲。'
 })

@@ -7,6 +7,10 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  ChevronUp,
+  RotateCw,
+  Crosshair,
+  Gauge,
   Container,
   Gamepad2,
   HardHat,
@@ -53,6 +57,41 @@ const brand =
   '<svg viewBox="0 0 42 36" width="38" height="33" fill="currentColor"><path d="M13 2h28l-5 8H8zm-6 12h28l-5 8H2zm-1 12h23l-5 8H1z"/></svg><b>STRATA</b>'
 const bucket =
   '<svg viewBox="0 0 28 24" width="23" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m5 5 10 4 3-5 4 1-1 10 5 3-11 3C7 22 3 16 5 5Z"/><path d="m9 7 4-6 7 2-3 5M8 11l2 5 3 1"/></svg>'
+function touchControls() {
+  const stick = (id: string, title: string) =>
+    '<button class="stick" id="' +
+    id +
+    '" aria-label="' +
+    title +
+    '搖桿">' +
+    [ChevronUp, ChevronRight, ChevronDown, ChevronLeft].map((a) => icon(a, 19)).join('') +
+    '<span>' +
+    title +
+    '</span></button>'
+  return `
+    <section id="touchControls" aria-label="觸控操作">
+      <div class="pad travel">
+        <div class="pair">
+          <button id="touchLeft" aria-label="往左迴轉">${icon(RotateCcw, 16)}左轉</button>
+          <button id="touchRight" aria-label="往右迴轉">右轉${icon(RotateCw, 16)}</button>
+        </div>
+        ${stick('travelStick', '行走')}
+      </div>
+      <div class="pad boom">
+        <div class="pair">
+          <button id="touchCurl">收斗</button>
+          <button id="touchDump">翻斗</button>
+        </div>
+        ${stick('armStick', '機臂')}
+      </div>
+      <div class="touchActions">
+        <button id="touchSlow" aria-pressed="false" aria-label="切換慢速精修">${icon(Gauge)}精修</button>
+        <button id="touchAssist" aria-label="長按輔助挖掘或卸土">${bucket}<span>按住挖土</span></button>
+        <div id="touchManual" hidden><b>擬真</b><span>↕ 大臂　↔ 小臂</span></div>
+        <button id="touchReset" aria-label="鏡頭歸位">${icon(Crosshair)}歸位</button>
+      </div>
+    </section>`
+}
 export function setup() {
   document.body.insertAdjacentHTML(
     'beforeend',
@@ -75,11 +114,11 @@ export function setup() {
  </aside>
  <section id="mapBox" title="工地俯視圖"><canvas width="380" height="380" id="radar"></canvas><span>N</span></section>
  <div id="keys"></div>
+ ${touchControls()}
  <div id="notice" role="status" aria-live="polite"></div>
  <div id="taskTip"></div>
  <dialog id="panel"></dialog>
  <input hidden type="file" id="loadFile" accept=".json,.strata,application/json">
- <div id="startup"><div class="word">${brand}</div><span>準備工地中…</span></div>
  `
   )
 }
@@ -92,6 +131,8 @@ export function setSoundIcon(level: number) {
   button.innerHTML = icon(level ? Volume2 : VolumeX, 20)
 }
 export function setLabels(id: number, cfg: Settings) {
+  $('touchAssist').hidden = cfg.manual
+  $('touchManual').hidden = !cfg.manual
   $('mode').textContent = modes[id]
   $('view').textContent = views[cfg.view]
   $('controlLabel').textContent = cfg.manual ? '擬真操控' : '簡易操控'
@@ -139,6 +180,9 @@ export function hud(s: Site, cfg: Settings) {
   const m = s.m,
     t = s.tip,
     ratio = m.load / CAP
+  const assistLabel = $('touchAssist').querySelector('span')!
+  const operation = s.assist ? '按住挖卸' : m.load > 0.005 ? '按住卸土' : '按住挖土'
+  if (assistLabel.textContent !== operation) assistLabel.textContent = operation
   $('percent').textContent = Math.round(ratio * 100) + '%'
   $('amount').textContent = m.load.toFixed(2)
   $('lift').textContent = (t.y - s.at(t.x, t.z)).toFixed(2) + ' m'
@@ -362,6 +406,7 @@ export function contents(
       top +
       button('close', '繼續遊戲', Play, modes[id]) +
       button('jobs', '切換工地', HardHat) +
+      (document.body.classList.contains('touch') ? button('help', '觸控說明', CircleHelp) : '') +
       button('settings', '遊戲設定', SlidersHorizontal) +
       button('files', '存檔管理', Save, saved) +
       button('reset', '重設目前工地', RotateCcw) +
@@ -383,6 +428,26 @@ export function contents(
       button('import', '匯入備份', ArrowDownToLine, '從這台電腦選擇 STRATA 存檔') +
       button('reset', '重設目前工地', RotateCcw) +
       '<p>進度儲存在這個瀏覽器。換電腦、換網址或清除網站資料前，請先匯出備份。</p>'
+    )
+  if (page === 'help' && document.body.classList.contains('touch'))
+    return (
+      top +
+      tabs +
+      '<p><b>第一次挖土</b>　切到簡易操控，按住黃色按鈕，等鏟斗抬高再放開。按住「左轉」至約 52°，對準車斗再長按黃色按鈕卸土。用「右轉」轉回土堆。</p><div class="guide">' +
+      [
+        ['左搖桿', '上下行走，左右轉向'],
+        ['左轉／右轉', '上車體迴轉'],
+        ['右搖桿・簡易', '上下升降，左右伸縮'],
+        ['右搖桿・擬真', '上下大臂，左右小臂'],
+        ['收斗／翻斗', '按住調整鏟斗角度'],
+        ['精修', '點一下切換慢速操作'],
+        ['拖曳／雙指開合', '旋轉鏡頭／縮放'],
+        ['歸位', '恢復預設鏡頭'],
+        ['相機／手把圖示', '切換視角／操控模式'],
+      ]
+        .map(([k, v]) => '<div><span>' + k + '</span><b>' + v + '</b></div>')
+        .join('') +
+      '</div><p>可同時使用兩支搖桿與按鈕。地基與整平任務中，橘色要挖、藍色要填，綠色為合格。啟用精修可限制目標區的開挖深度。</p>'
     )
   if (page === 'help')
     return (

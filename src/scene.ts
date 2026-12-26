@@ -311,6 +311,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     view = -1,
     env = -1
   const orbit = { yaw: 0, pitch: 0, zoom: 1 }
+  let touch = false
   function reset() {
     orbit.yaw = 0
     orbit.pitch = 0
@@ -319,10 +320,13 @@ export function createScene(canvas: HTMLCanvasElement) {
   function configure(cfg: Settings) {
     const w = window.innerWidth,
       h = window.innerHeight
+    touch = document.body.classList.contains('touch')
     camera.aspect = w / h
     renderer.setSize(w, h, false)
     renderer.setPixelRatio(min(2, Math.sqrt((3840 * 2160) / w / h), cfg.scale / 100))
-    const size = [512, 1024, 2048, 4096][cfg.shadow]
+    // Limit the depth target on touch devices, independent of the screen render scale.
+    const sizes = touch ? [512, 768, 1024, 2048] : [512, 1024, 2048, 4096]
+    const size = min(sizes[cfg.shadow], renderer.capabilities.maxTextureSize)
     if (sun.shadow.mapSize.width !== size) {
       sun.shadow.map?.dispose()
       sun.shadow.map = null
@@ -393,7 +397,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       aim.set(m.x + cos(a) * offset, base + (sky ? 0 : 2.55), m.z - sin(a) * offset)
       const y = orbit.yaw + (sky ? 0 : 0.56),
         pitch = sky ? clamp(1.569 + orbit.pitch, 0.6, 1.569) : clamp(0.172 + orbit.pitch, 0.035, 1.42)
-      const dist = (sky ? 22 : 13.7) * orbit.zoom * max(1, 1.4 / camera.aspect)
+      // Fit more of the machine into tall screens, blending to the desktop framing.
+      const portrait = touch ? clamp((1 - camera.aspect) / 0.38, 0, 1) : 0
+      const framing = 1.4 - portrait * (sky ? 0.28 : 0.22)
+      const dist = (sky ? 22 : 13.7) * orbit.zoom * max(1, framing / camera.aspect)
       eye.set(dist * sin(y) * cos(pitch), dist * sin(pitch), dist * cos(y) * cos(pitch)).add(aim)
       eye.y = max(eye.y, s.at(eye.x, eye.z) + 0.65)
       camera.fov = sky ? 51 : 40

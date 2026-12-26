@@ -1,0 +1,547 @@
+#touchControls {
+  display: none;
+}
+
+body.touch {
+  --inset-x: clamp(10px, 1.9vmin, 22px);
+  --left: max(var(--inset-x), env(safe-area-inset-left));
+  --right: max(var(--inset-x), env(safe-area-inset-right));
+  --top: max(var(--inset-x), env(safe-area-inset-top));
+  --bottom: max(var(--inset-x), env(safe-area-inset-bottom));
+  --pad: clamp(106px, 17vw, 158px);
+  --stick: min(var(--pad), clamp(88px, 25dvh, 142px));
+  --head: 46px;
+  --row: 46px;
+  --gap: clamp(7px, 1.6vmin, 15px);
+  --under: calc(var(--top) + var(--head) + var(--gap));
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch canvas#game {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.touch #keys,
+.touch .choices kbd {
+  display: none;
+}
+.touch .compass {
+  top: var(--top);
+}
+.touch header {
+  top: var(--top);
+  left: var(--left);
+  right: var(--right);
+}
+.touch .group {
+  height: var(--head);
+}
+.touch .group button {
+  touch-action: manipulation;
+}
+.touch .tools button,
+.touch .choices button {
+  min-width: 44px;
+}
+.touch .choices button {
+  padding: 0 12px;
+}
+.touch .tools #help {
+  display: flex;
+}
+.touch .tools {
+  padding: 0;
+}
+.touch #mission {
+  left: var(--left);
+  top: var(--under);
+  transform: none;
+  pointer-events: none;
+}
+.touch #mapBox {
+  top: var(--under);
+  right: var(--right);
+  bottom: auto;
+  width: clamp(82px, 13.8vmin, 126px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.touch #mapBox span {
+  top: 3px;
+}
+.touch #bucket {
+  bottom: calc(var(--bottom) + var(--row) + var(--gap));
+  transform: translateX(-50%);
+  left: 50%;
+  width: 228px;
+  padding: 10px 13px;
+}
+.touch #bucket .bucketTitle {
+  font-size: 0;
+  position: absolute;
+  left: 13px;
+  right: 13px;
+}
+.touch #bucket .quantity {
+  margin: 1px 0 7px 32px;
+  font-size: 14px;
+  gap: 5px;
+}
+.touch #bucket .quantity b {
+  font-size: 23px;
+}
+.touch #bucket .quantity span {
+  font-size: 16px;
+}
+.touch #bucket .bar {
+  height: 4px;
+}
+.touch #bucket .values {
+  margin-top: 6px;
+  padding-top: 0;
+  border: 0;
+}
+.touch #bucket .values svg {
+  display: none;
+}
+.touch #notice,
+.touch #taskTip {
+  width: max-content;
+  max-width: 88vw;
+  font-size: 13px;
+  line-height: 1.3;
+  padding: 7px 12px;
+  text-align: center;
+}
+.touch #notice {
+  top: var(--under);
+}
+.touch #taskTip {
+  bottom: calc(var(--bottom) + var(--row) + var(--gap) * 2 + 84px);
+}
+.touch dialog {
+  max-height: min(90dvh, calc(100dvh - var(--top) - var(--bottom)));
+  max-width: calc(100vw - var(--left) - var(--right));
+  overscroll-behavior: contain;
+  -webkit-user-select: none;
+}
+.touch dialog button {
+  touch-action: manipulation;
+  min-height: 42px;
+}
+.touch .close {
+  width: 42px;
+}
+
+.touch:not(.clean) #touchControls {
+  position: fixed;
+  inset: auto var(--right) var(--bottom) var(--left);
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  pointer-events: none;
+}
+#touchControls button {
+  touch-action: none;
+  transition: none;
+  pointer-events: auto;
+  position: relative;
+  color: #f6f8fa;
+  border: 1px solid #ffffff47;
+  border-radius: 13px;
+  background: linear-gradient(#2d363cf0, #141a1eed);
+  box-shadow:
+    inset 0 1px 0 #ffffff10,
+    0 3px 10px #0002;
+  font-size: 14px;
+  gap: 4px;
+  padding: 0;
+  min-height: var(--row);
+}
+#touchControls button > * {
+  pointer-events: none;
+}
+#touchControls .pad {
+  display: grid;
+  width: var(--pad);
+  gap: var(--gap);
+  justify-items: center;
+}
+.pad .pair {
+  display: flex;
+  gap: 5px;
+  width: 100%;
+}
+.pad .pair button {
+  flex: 1;
+}
+.pad .pair svg,
+#touchSlow svg,
+#touchReset svg {
+  color: #ffdb88;
+}
+#touchControls .stick {
+  border-radius: 50%;
+  width: var(--stick);
+  height: var(--stick);
+  background:
+    radial-gradient(circle, #10161cee 33%, #303940b8 34%, #171e23d9 68%, #141a1ce8 69%), #18202766;
+  box-shadow:
+    inset 0 1px 0 #ffffff44,
+    inset 0 0 0 4px #12171b80,
+    0 4px 16px #0002;
+}
+.stick > svg {
+  position: absolute;
+  opacity: 0.88;
+}
+.stick > svg:nth-child(1) {
+  top: 4%;
+}
+.stick > svg:nth-child(2) {
+  right: 4%;
+}
+.stick > svg:nth-child(3) {
+  bottom: 4%;
+}
+.stick > svg:nth-child(4) {
+  left: 4%;
+}
+.stick span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 47%;
+  height: 47%;
+  font-size: 13px;
+  color: #ffdc87;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #515e66, #252d33 75%);
+  border: 1px solid #818e95;
+  box-shadow:
+    0 3px 7px #0006,
+    inset 0 1px 2px #ffffff18;
+  transform: translate(var(--tx, 0), var(--ty, 0));
+}
+#touchControls .stick.active {
+  border-color: var(--gold);
+}
+.stick.active span {
+  color: #161e22;
+  background: var(--gold);
+  border-color: #ffe6a8;
+}
+.touchActions {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#touchControls #touchSlow,
+#touchControls #touchReset {
+  font-size: 12px;
+  width: 52px;
+  gap: 1px;
+  line-height: 1;
+  flex-direction: column;
+}
+#touchControls #touchAssist {
+  color: #151b1f;
+  border-color: #ffe1a0;
+  background: linear-gradient(#ffd471, #ffbc2f);
+  box-shadow:
+    0 3px 12px #13191e40,
+    inset 0 1px #fff3;
+  min-width: 112px;
+}
+#touchManual {
+  height: var(--row);
+  background: #12181de6;
+  border: 1px solid #ffffff4a;
+  width: 112px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 12px;
+  font:
+    600 12px/1.5 Barlow,
+    'PingFang TC',
+    sans-serif;
+}
+#touchManual b {
+  color: var(--gold);
+}
+#touchControls #touchAssist.active {
+  background: #fff1bd;
+  box-shadow: 0 0 0 3px #ffbf37a8;
+}
+#touchControls .pair button.active,
+#touchControls #touchSlow[aria-pressed='true'],
+#touchControls #touchReset:active {
+  color: #1b2023;
+  background: var(--gold);
+  border-color: #ffe1a0;
+}
+#touchControls :is(.active, [aria-pressed='true']) svg {
+  color: inherit;
+}
+@media (max-width: 930px) {
+  .touch .choices button {
+    padding: 0;
+  }
+  .touch #mission {
+    width: 232px;
+    padding: 8px 12px;
+  }
+  .touch #mission .bar {
+    margin: 6px 0 4px;
+  }
+  .touch #mission p {
+    font-size: 12px;
+  }
+  .touch #notice {
+    top: calc(var(--under) + 88px);
+  }
+  .touch #mission[hidden] ~ #notice {
+    top: var(--under);
+  }
+}
+@media (max-width: 580px) and (min-height: 541px), (max-width: 470px) {
+  body.touch {
+    --head: 44px;
+    --pad: clamp(96px, 31vw, 138px);
+    --row: 44px;
+    --stick: min(var(--pad), 18dvh);
+  }
+  .touch .brand .word,
+  .touch .brand i {
+    display: none;
+  }
+  .touch .navigation {
+    gap: 5px;
+  }
+  .touch .choices button,
+  .touch .tools button {
+    min-width: 0;
+    width: clamp(34px, 10.5vw, 44px);
+  }
+  .touch #jobs {
+    padding: 0 9px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .touch #bucket {
+    top: var(--under);
+    bottom: auto;
+    left: var(--left);
+    transform: none;
+  }
+  .touch #mission {
+    top: calc(var(--under) + 88px);
+    width: 228px;
+  }
+  .touch #mapBox {
+    width: min(24vw, 98px);
+  }
+  .touch #notice,
+  .touch #mission[hidden] ~ #notice {
+    top: auto;
+    bottom: calc(var(--bottom) + var(--row) + var(--gap) * 2 + var(--stick) + 36px);
+  }
+  .touch #taskTip {
+    bottom: calc(var(--bottom) + var(--row) + var(--gap) * 2 + var(--stick));
+  }
+  .touchActions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    width: min(116px, calc(100% - 2 * var(--pad) - 12px));
+  }
+  #touchControls #touchAssist,
+  #touchManual {
+    grid-column: 1/-1;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+    height: 64px;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+    align-items: center;
+  }
+  #touchManual span {
+    white-space: normal;
+    text-align: center;
+    font-size: 11px;
+  }
+  #touchControls #touchSlow,
+  #touchControls #touchReset {
+    width: 100%;
+  }
+  #touchControls .pair button {
+    font-size: 13px;
+    gap: 2px;
+  }
+}
+@media (max-width: 370px) {
+  .touch .tools #help,
+  .touch .pair svg {
+    display: none;
+  }
+  .touch #mapBox {
+    width: calc(100vw - 252px);
+  }
+}
+/* Keep the boom visible on compact screens. The site name is already in the header. */
+@media (max-width: 580px), (max-height: 540px) {
+  .touch #mission {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 4px;
+    padding: 7px 11px;
+  }
+  .touch #mission .flex {
+    grid-area: 1 / 2;
+  }
+  .touch #mission .flex :is(svg, b) {
+    display: none;
+  }
+  .touch #mission .bar {
+    grid-area: 2 / 1 / auto / -1;
+    margin: 3px 0 1px;
+    height: 3px;
+  }
+  .touch #mission p {
+    grid-area: 1 / 1;
+  }
+  .touch #progress {
+    font-size: 15px;
+  }
+}
+@media (max-height: 540px) {
+  body.touch {
+    --head: 42px;
+    --row: 42px;
+    --gap: 6px;
+    --inset-x: 8px;
+    --pad: clamp(102px, 16vw, 140px);
+    --stick: min(var(--pad), clamp(84px, 25dvh, 116px));
+  }
+  .touch #bucket {
+    top: var(--under);
+    bottom: auto;
+    left: var(--left);
+    transform: none;
+    width: 192px;
+    padding: 7px 10px;
+  }
+  .touch #bucket .values {
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .touch #bucket .quantity b {
+    font-size: 21px;
+  }
+  .touch .brand .word,
+  .touch .brand i {
+    display: none;
+  }
+  .touch .pair button {
+    font-size: 13px;
+    white-space: nowrap;
+    gap: 2px;
+  }
+  .touch #mission {
+    top: calc(var(--under) + 74px);
+    left: var(--left);
+    width: 192px;
+    padding: 5px 9px;
+  }
+  .touch #mission p {
+    font-size: 11px;
+    line-height: 17px;
+  }
+  .touch #mapBox {
+    width: clamp(68px, 19dvh, 92px);
+  }
+  .touch #taskTip {
+    bottom: calc(var(--bottom) + var(--row) + var(--gap));
+  }
+  .touch #notice,
+  .touch #mission[hidden] ~ #notice {
+    top: auto;
+    bottom: calc(var(--bottom) + var(--row) + var(--gap) + 36px);
+  }
+  .touch #notice,
+  .touch #taskTip {
+    max-width: min(260px, 45vw);
+    font-size: 12px;
+  }
+  .touch dialog {
+    padding: 15px 19px;
+  }
+}
+@media (max-height: 540px) and (min-width: 471px) and (max-width: 620px) {
+  .touch #touchSlow,
+  .touch #touchReset {
+    max-width: 43px;
+  }
+  .touch .pair svg {
+    display: none;
+  }
+  .touch .tools button,
+  .touch .choices button {
+    width: 40px;
+  }
+}
+@media (max-height: 340px) {
+  .touch #bucket .bar {
+    display: none;
+  }
+  .touch #bucket .quantity {
+    margin-bottom: 0;
+  }
+  .touch #mission {
+    top: calc(var(--under) + 64px);
+  }
+  .touch #notice,
+  .touch #taskTip {
+    padding: 5px 8px;
+  }
+}
+@media (max-height: 305px) {
+  .touch #bucket .bucketTitle {
+    display: none;
+  }
+  .touch #bucket .quantity {
+    margin: 0;
+  }
+  .touch #bucket .values span:first-child {
+    display: none;
+  }
+  .touch #bucket .values {
+    position: absolute;
+    right: 10px;
+    top: 7px;
+  }
+  .touch #mission {
+    top: calc(var(--under) + 41px);
+  }
+}
+@media (max-height: 540px) and (max-width: 470px) {
+  .touch #notice,
+  .touch #mission[hidden] ~ #notice {
+    bottom: calc(var(--bottom) + var(--stick) + 91px);
+  }
+  .touch #taskTip {
+    bottom: calc(var(--bottom) + var(--stick) + 54px);
+  }
+}

@@ -10,7 +10,7 @@ try {
   const c = await b.newContext({ viewport: { width: 1600, height: 960 }, acceptDownloads: true })
   await c.route('**/*', (r) => {
     const u = new URL(r.request().url())
-    if (!['localhost', '127.0.0.1'].includes(u.hostname) && !['blob:', 'data:'].includes(u.protocol)) {
+    if (u.origin !== new URL(base).origin && !['blob:', 'data:'].includes(u.protocol)) {
       errors.push(u.href)
       return r.abort()
     }

@@ -1,11 +1,12 @@
 {
   "name": "strata-excavator",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "STRATA 寫實挖土機網頁遊戲",
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
     "build": "tsc --noEmit && vite build --base=./",
     "dev": "vite --host 127.0.0.1",
+    "check:touch": "node checks/touch.mjs",
     "check:audio": "node checks/audio.mjs",
     "check:chrome": "node checks/play.mjs"
   },

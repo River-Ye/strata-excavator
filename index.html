@@ -1,8 +1,63 @@
 <!doctype html>
 <html lang="zh-Hant-TW">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#191e21">
-<link rel="icon" href="./mark.svg"><title>STRATA・挖土機模擬器</title>
-</head>
-<body style="margin:0;background:#171b1c"><canvas id="game" style="width:100vw;height:100vh;display:block"></canvas><script type="module" src="./src/main.ts"></script></body></html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#191e21">
+    <title>STRATA 挖土機模擬器｜免費 3D 線上挖土機遊戲</title>
+    <meta name="description" content="在 STRATA 駕駛履帶式挖土機，挑戰砂石車裝載、開挖地基和土地整平。用手機、平板雙搖桿或電腦鍵盤滑鼠，切換駕駛艙與俯視視角，免下載直接玩。">
+    <link rel="canonical" href="https://strata.riverye.com/">
+    <link rel="icon" href="./mark.svg" type="image/svg+xml">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="STRATA 挖土機模擬器">
+    <meta property="og:title" content="STRATA 挖土機模擬器｜免費 3D 線上挖土機遊戲">
+    <meta property="og:description" content="挖起第一斗土，轉向砂石車，瞄準車斗再卸土。手機、平板和電腦都能直接玩。">
+    <meta property="og:url" content="https://strata.riverye.com/">
+    <meta property="og:image" content="https://strata.riverye.com/gameplay.png">
+    <meta property="og:image:width" content="1600">
+    <meta property="og:image:height" content="960">
+    <meta property="og:image:alt" content="STRATA 工地的黃色履帶式挖土機與砂石車">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "STRATA 挖土機模擬器",
+        "alternateName": "STRATA Excavator Simulator",
+        "url": "https://strata.riverye.com/",
+        "image": "https://strata.riverye.com/gameplay.png",
+        "description": "用觸控或鍵盤滑鼠駕駛履帶式挖土機，練習挖土與回填，挑戰砂石車裝載、開挖地基和土地整平。",
+        "inLanguage": "zh-Hant-TW",
+        "genre": "模擬遊戲",
+        "gamePlatform": "Web browser",
+        "playMode": "https://schema.org/SinglePlayer",
+        "isAccessibleForFree": true
+      }
+    </script>
+    <style>
+      body { margin: 0; background: #171b1c; color: #fff; }
+      #game { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+      #startup { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; padding: 18px; text-align: center; background: #161e22; font-family: system-ui, sans-serif; }
+      #startup .game-intro { max-width: 30em; }
+      #startup .word { justify-content: center; color: #ffc438; }
+      #startup p { margin: 0.6em auto 0; line-height: 1.65; color: #c8cdd0; }
+      .game-intro h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.03em; }
+      #panel .game-intro { border-top: 1px solid #ffffff26; margin-top: 14px; padding-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" aria-label="STRATA 挖土機模擬器的 3D 工地"></canvas>
+    <main id="startup">
+      <div class="word"><b>STRATA</b></div>
+      <article class="game-intro" id="gameIntro">
+        <h1>STRATA 挖土機模擬器</h1>
+        <p>在自由工地挖土、堆土或回填，也可以從左上角選擇砂石車裝載、開挖地基和土地整平。用手機或平板的雙搖桿操控，電腦則使用滑鼠與鍵盤。</p>
+        <p>這款免費 3D 網頁遊戲會在目前的瀏覽器保存進度。換裝置前，請先到「存檔管理」匯出備份。</p>
+      </article>
+      <span id="startupStatus" role="status">準備工地中…</span>
+      <noscript>請啟用 JavaScript，並使用支援 WebGL 2 的瀏覽器進入工地。<style>#startupStatus{display:none}</style></noscript>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
