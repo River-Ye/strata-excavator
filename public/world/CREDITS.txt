@@ -1,0 +1,8 @@
+sky.webp
+Kloofendal 48d Partly Cloudy (Pure Sky)
+Greg Zaal (photography), Jarod Guest (sky edits) / Poly Haven
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Official tonemapped panorama, reduced to 4096 x 2048 and encoded as WebP.
+CC0 1.0 Universal
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/

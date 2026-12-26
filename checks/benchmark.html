@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<title>STRATA｜本機畫質檢查</title>
+<style>body{margin:0;background:#12191b;color:white;font:16px system-ui;text-align:center}iframe{margin:auto;border:0;position:absolute;transform-origin:top left;top:52px;left:0}h2{font-size:16px;color:#ffd45b}</style>
+<h2 id="status">STRATA　正在載入本機測試場景</h2><iframe id="view" width="1920" height="1080" src="/strata/"></iframe>
+<script>
+const f=document.querySelector('#view'),label=document.querySelector('#status')
+function scale(){f.style.transform='scale('+Math.min(innerWidth/1920,(innerHeight-54)/1080)+')'}
+scale();window.onresize=scale
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+async function report(msg){await fetch('/report',{method:'POST',body:JSON.stringify(msg)})}
+const frame=()=>new Promise(requestAnimationFrame)
+async function run(){
+ const w=f.contentWindow,d=f.contentDocument,el=id=>d.getElementById(id),click=a=>d.querySelector('[data-action="'+a+'"]').click()
+ const key=(code,down)=>{if(code)w.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true,cancelable:true}))}
+ const gl=el('game').getContext('webgl2')
+ await report({start:!!gl,mode:el('mode').textContent,visible:document.visibilityState})
+ if(!gl)throw Error('WebGL unavailable')
+ if(location.search.includes('import')){
+  el('options').click();click('files')
+  const data=new w.DataTransfer();data.items.add(new w.File([await (await fetch('/travel.json')).text()],'backup.json',{type:'application/json'}))
+  el('loadFile').files=data.files;el('loadFile').dispatchEvent(new w.Event('change',{bubbles:true}))
+  await sleep(500);click('commit');await sleep(700)
+  await report({transfer:el('mode').textContent,truck:el('target').textContent,percent:el('progress').textContent})
+  el('camera').click();await sleep(320);const cab=el('view').textContent
+  el('camera').click();await sleep(320);const sky=el('view').textContent
+  el('camera').click();el('control').click();const manual=el('controlLabel').textContent;el('control').click()
+  el('pause').click();click('files');click('save');await sleep(480);click('close');await sleep(250)
+  await new Promise(resolve=>{f.onload=()=>{f.onload=null;resolve()};f.contentWindow.location.reload()})
+  await sleep(550)
+  const doc=f.contentDocument
+  await report({reload:doc.querySelector('#target').textContent,cab,sky,manual})
+  return measure()
+ }
+ return measure()
+}
+async function measure(){
+ const w=f.contentWindow,d=f.contentDocument,el=id=>d.getElementById(id),click=a=>d.querySelector('[data-action="'+a+'"]').click()
+ const gl=el('game').getContext('webgl2')
+ const key=(code,down)=>{if(code)w.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true,cancelable:true}))}
+ const draw=[],orig=gl.clear,bind=gl.bindFramebuffer
+ let target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING)
+ gl.bindFramebuffer=function(t,b){if(t===gl.FRAMEBUFFER||t===gl.DRAW_FRAMEBUFFER)target=b;return bind.call(gl,t,b)}
+ gl.clear=function(mask){if(target==null&&(mask&gl.COLOR_BUFFER_BIT))draw.push(performance.now());return orig.call(gl,mask)}
+ for(const q of [2,3,1,0]){
+  el('jobs').click();click('site0');el('pause').click();click('reset');click('restart');el('options').click();click('quality'+q);click('close')
+  await sleep(2100)
+  draw.length=0;let code='',last=-1,peak=0,swing=0,hidden=false
+  let start=performance.now(),time=0
+  while((time=performance.now()-start)<60000){
+   const t=time%6000,k=t<2100?'Space':t<3000?'KeyQ':t<5100?'Space':'KeyE'
+   if(k!==code){key(code,false);key(k,true);code=k}
+   if(document.hidden)hidden=true
+   peak=Math.max(peak,+el('amount').textContent);swing=Math.max(swing,parseFloat(el('swing').textContent))
+   const sec=Math.floor(time/1000)
+   if(last!==sec){last=sec;label.textContent='STRATA　'+['低','中','高','極致'][q]+'畫質　'+sec+' / 60 秒　請保留此分頁';if(sec%20===0)report({q,sec,frames:draw.length})}
+   await frame()
+  }
+  key(code,false)
+  const diffs=draw.slice(1).map((x,i)=>x-draw[i]).sort((a,b)=>a-b),at=r=>diffs[Math.floor(r*diffs.length)]
+  await report({quality:q,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],time,frames:draw.length,fps:1000*draw.length/time,p50:at(.5),p95:at(.95),p99:at(.99),stalls:diffs.filter(x=>x>50).length,hidden,peak,swing})
+ }
+ label.textContent='STRATA　測試已完成，可以關閉此分頁。'
+ await report({done:true});document.title='STRATA・測試完成';document.body.dataset.done='yes'
+}
+f.onload=()=>{f.onload=null;setTimeout(()=>run().catch(e=>{report({error:e.message});label.textContent='檢查中斷，請關閉本頁。'}),1000)}
+</script></html>

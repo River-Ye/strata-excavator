@@ -1,0 +1,29 @@
+{
+  "name": "strata-excavator",
+  "version": "1.1.0",
+  "description": "STRATA 寫實挖土機網頁遊戲",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "build": "tsc --noEmit && vite build --base=./",
+    "dev": "vite --host 127.0.0.1",
+    "check:audio": "node checks/audio.mjs",
+    "check:chrome": "node checks/play.mjs"
+  },
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "lucide": "^0.560.0",
+    "three": "^0.181.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.181.0",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "private": true
+}
