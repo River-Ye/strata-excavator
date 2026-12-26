@@ -47,7 +47,7 @@ jobs:
           retention-days: 2
 
   browser:
-    name: Play through on ${{ matrix.device }}
+    name: ${{ matrix.device == 'ads' && 'Check ads offline' || format('Play through on {0}', matrix.device) }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [desktop, phone]
+        device: [desktop, phone, ads]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,15 +71,16 @@ jobs:
         with:
           name: game
           path: dist/
-      - if: matrix.device == 'desktop'
+      - if: matrix.device == 'ads'
         run: |
           npm run test:guide
           npm run test:game-ads
-      - run: npm run test:e2e -- ${{ matrix.device }}
+      - if: matrix.device != 'ads'
+        run: npm run test:e2e -- ${{ matrix.device }}
         env:
           RENDERER: software
           OUT: qa
-      - if: failure()
+      - if: failure() && matrix.device != 'ads'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots-${{ matrix.device }}

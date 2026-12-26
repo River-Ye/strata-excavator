@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { loadGame } from './load-game.mjs'
 import { preview } from 'vite'
 
 const out = process.env.OUT
@@ -75,8 +76,7 @@ async function play(browser, base, mobile) {
   }
 
   try {
-    await page.goto(base)
-    await page.locator('#startup').waitFor({ state: 'hidden' })
+    await loadGame(page, base)
     assert.equal(await text('#mode'), '自由模式')
     assert.equal(await page.locator('#touchControls').isVisible(), mobile)
     if (mobile) await page.setViewportSize({ width: 844, height: 390 })
@@ -160,8 +160,7 @@ async function play(browser, base, mobile) {
       await click('button.primary[data-action="close"]')
     }
     assert.equal(await text('#progress'), '已完成')
-    await page.reload()
-    await page.locator('#startup').waitFor({ state: 'hidden' })
+    await loadGame(page)
     assert.equal(await text('#mode'), '砂石車裝載')
     assert.equal(await text('#progress'), '已完成')
     assert.deepEqual(errors, [])

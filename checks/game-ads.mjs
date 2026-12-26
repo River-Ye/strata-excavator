@@ -3,6 +3,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { loadGame } from './load-game.mjs'
 import { build } from 'vite'
 import { blank, encode, presets } from '../src/save.ts'
 import { TRUCK } from '../src/sim.ts'
@@ -98,8 +99,7 @@ async function check(browser, files, mode) {
     const page = await context.newPage()
     page.setDefaultTimeout(45000)
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.goto(origin, { waitUntil: 'domcontentloaded' })
-    await page.locator('#startup').waitFor({ state: 'hidden' })
+    await loadGame(page, origin)
     const resume = page.getByRole('button', { name: /繼續遊戲/ })
     // No readiness callback yet. The player should not have to wait for the SDK.
     if (phone) await page.locator('#pause').tap()
@@ -117,8 +117,7 @@ async function check(browser, files, mode) {
             document.querySelector('[data-action="site' + id + '"]').click()
           }
         })
-        await page.reload()
-        await page.locator('#startup').waitFor({ state: 'hidden' })
+        await loadGame(page)
         assert.equal(await page.locator('#mode').textContent(), '砂石車裝載')
       }
     } else {
