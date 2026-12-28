@@ -71,7 +71,17 @@ npm run dev
 
 1. 取得 [Google H5 Games Ads 核准](https://developers.google.com/ad-placement/docs/signup)。一般 AdSense 內容廣告核准不代表遊戲廣告也已核准。
 2. 在 AdSense 自動廣告中將 `https://strata.riverye.com/` 設為[僅排除此網頁](https://support.google.com/adsense/answer/9262311?hl=zh-Hant)，等設定生效。核對同意管理訊息涵蓋此站。程式只在這個精確路徑、頂層視窗載入 H5 程式。
-3. 在原始 GitHub 儲存庫的 Settings → Secrets and variables → Actions → Variables 將 `STRATA_H5_GAMES` 設為 `approved`，再於 `main` 手動執行 Pages 工作流程或推送新版。清除變數後重新部署即可停用。網址參數不能開啟廣告。
+3. 在原始 GitHub 儲存庫的 Settings → Secrets and variables → Actions → Variables 將 `STRATA_H5_GAMES` 設為 `approved`，再於 `main` 手動執行 Pages 工作流程或推送新版。如需強制停用，將變數改為 `disabled` 再部署。網址參數不能開啟廣告。
+
+### 追蹤本次 H5 申請
+
+原始儲存庫的 [H5 審核排程](https://github.com/River-Ye/strata-excavator/actions/workflows/h5-watch.yml) 由 GitHub 託管的 Linux 執行器在 2026/12/29 至 2027/01/11 每日台灣時間 21:39 查詢一次，實際執行時間受排隊影響。僅在原儲存庫 `main` 執行，開始日前手動執行只會檢查連線。排程結束時只停用本項工作流程。
+
+- Google Apps Script 使用 Gmail v1 和 AdSense v2 唯讀權限，檢查申請後的 Google 通知及本網域 H5 插頁曝光。只傳回狀態，金鑰錯誤或逾期即停止讀取。發布腳本前需將 `Code.gs` 的 `__KEY_SHA256__` 替換為隨機 64 位小寫十六進位金鑰的 SHA-256 摘要。網址與原金鑰分別保存在 Actions secrets `STRATA_H5_ENDPOINT` 與 `STRATA_H5_KEY`，不要把實值放進儲存庫。
+- 通知需能核實寄件人、郵件驗證結果、遊戲網域或發布商 ID，以及明確的核准語句。未知格式、轉寄或互相矛盾的通知須人工確認。只在明確核准後建立 `automation/h5/approved.txt` 並手動觸發 Pages 工作流程。此檔讓往後的 main 部署延續啟用狀態，非空的 `STRATA_H5_GAMES` 變數優先。日後如要撤回，設 `disabled` 並重跑 Pages。
+- `deployed` 表示線上程式已啟用，`served` 才表示報表出現對應的插頁曝光。曝光資料可能延遲。驗證不會點擊廣告或製造測試曝光。追蹤期限結束後可封存 Apps Script 網頁應用程式，撤銷授權並刪除兩個排程密鑰，不影響已部署的遊戲。
+
+本機可執行 `node --test automation/h5/*.test.mjs` 測試通知判定、放送歸屬、期限及部署條件。
 
 在本機執行 `npm run build` 和 `npx playwright install --only-shell chromium` 後，以 `npm run test:guide` 驗證正式站、封鎖廣告、嵌入與本機情境。另執行 `npm run test:game-ads` 檢查暫停、靜音、廣告關閉和無廣告的操作。測試會在離線環境中模擬廣告程式，不會產生真實廣告曝光。請勿點擊自己的廣告來測試。
 

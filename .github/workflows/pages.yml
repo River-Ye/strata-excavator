@@ -23,6 +23,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm test
+      - run: node --test automation/h5/*.test.mjs
       - run: npm run build
       - name: Build and test the Docker image
         shell: bash
@@ -35,8 +36,11 @@ jobs:
         run: docker compose down
       # Keep the Docker comparison on the ordinary build. Only enable H5 on the canonical Pages site.
       - name: Build approved H5 Games edition
-        if: github.repository == 'River-Ye/strata-excavator' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.STRATA_H5_GAMES == 'approved'
-        run: npm run build
+        if: github.repository == 'River-Ye/strata-excavator' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (vars.STRATA_H5_GAMES == 'approved' || (vars.STRATA_H5_GAMES == '' && hashFiles('automation/h5/approved.txt') != ''))
+        run: |
+          if [ -f automation/h5/approved.txt ]; then printf 'approved\n' | cmp - automation/h5/approved.txt; fi
+          npm run build
+          grep -q 'mission-complete-next' dist/assets/index-*.js
         env:
           VITE_H5_GAMES_APPROVED: 'true'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,3 +125,20 @@ jobs:
       - id: publish
         if: steps.latest.outputs.publish == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Verify public game bundle
+        if: steps.latest.outputs.publish == 'true' && github.repository == 'River-Ye/strata-excavator'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in {1..18}; do
+            if curl -fsS --max-time 12 "https://strata.riverye.com/?release=$GITHUB_SHA" | cmp -s - dist/index.html; then
+              for script in dist/assets/index-*.js; do
+                curl -fsS --retry 3 --max-time 20 "https://strata.riverye.com/${script#dist/}" | cmp - "$script"
+              done
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Published HTML does not match this release"
+          exit 1

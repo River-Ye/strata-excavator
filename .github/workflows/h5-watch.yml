@@ -1,0 +1,114 @@
+name: STRATA H5 review
+'on':
+  schedule:
+    # 21:39 in Taipei. The script also enforces the year and deadline.
+    - cron: '39 13 29-31 12 *'
+    - cron: '39 13 1-11 1 *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: strata-h5-review
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'River-Ye/strata-excavator' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.check.outputs.result }}
+      last: ${{ steps.check.outputs.last }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Google decision
+        id: check
+        env:
+          H5_ENDPOINT: ${{ secrets.STRATA_H5_ENDPOINT }}
+          H5_KEY: ${{ secrets.STRATA_H5_KEY }}
+          H5_OVERRIDE: ${{ vars.STRATA_H5_GAMES }}
+        run: node automation/h5/watch.mjs
+
+  state:
+    name: H5 decision / ${{ needs.check.outputs.result }}
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Persist only a confirmed change on the checked main
+        if: contains(fromJSON('["enable","revoke"]'), needs.check.outputs.result)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.check.outputs.result }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          path="$repo/contents/automation/h5/approved.txt"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(date +%s)" -lt "$(date -d '2027-01-12T00:00:00+08:00' +%s)"
+          if [ "$RESULT" = enable ]; then
+            gh api --silent -X PUT "$path" -f branch=main -f message='Enable approved STRATA H5 game breaks' -f content="$(printf 'approved\n' | base64 -w0)"
+          else
+            sha=$(gh api "$path?ref=$GITHUB_SHA" --jq .sha)
+            gh api --silent -X DELETE "$path" -f branch=main -f sha="$sha" -f message='Disable STRATA H5 game breaks after withdrawal'
+          fi
+      - name: Record decision
+        env:
+          RESULT: ${{ needs.check.outputs.result }}
+        run: echo "H5 decision — $RESULT" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: [check, state]
+    if: contains(fromJSON('["enable","retry","revoke","retry-disable"]'), needs.check.outputs.result)
+    runs-on: ubuntu-latest
+    timeout-minutes: 42
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch Pages and wait for the actual deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.check.outputs.result }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          id=$(gh api -X POST -H 'X-GitHub-Api-Version: 2026-03-10' "$repo/actions/workflows/pages.yml/dispatches" -f ref=main --jq .workflow_run_id)
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "https://github.com/$GITHUB_REPOSITORY/actions/runs/$id" >> "$GITHUB_STEP_SUMMARY"
+          for i in {1..150}; do
+            status=$(gh api "$repo/actions/runs/$id" --jq .status)
+            if [ "$status" = completed ]; then break; fi
+            sleep 15
+          done
+          test "$(gh api "$repo/actions/runs/$id" --jq .conclusion)" = success
+          jobs=$(gh api "$repo/actions/runs/$id/jobs")
+          if [[ "$RESULT" = revoke || "$RESULT" = retry-disable ]]; then
+            jq -e 'any(.jobs[].steps[]; .name == "Build approved H5 Games edition" and .conclusion == "skipped")' <<<"$jobs"
+          else
+            jq -e 'any(.jobs[].steps[]; .name == "Build approved H5 Games edition" and .conclusion == "success")' <<<"$jobs"
+          fi
+          jq -e 'any(.jobs[].steps[]; .name == "Verify public game bundle" and .conclusion == "success")' <<<"$jobs"
+
+  finish:
+    if: >-
+      always() && github.repository == 'River-Ye/strata-excavator' && github.ref == 'refs/heads/main' &&
+      (needs.check.outputs.last == 'true' ||
+      contains(fromJSON('["expired","served","rejected","disabled"]'), needs.check.outputs.result) ||
+      (contains(fromJSON('["revoke","retry-disable"]'), needs.check.outputs.result) && needs.release.result == 'success'))
+    needs: [check, state, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Stop only this temporary review workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/h5-watch.yml/disable"
