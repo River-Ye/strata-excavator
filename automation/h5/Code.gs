@@ -89,7 +89,7 @@ function classify_(message) {
     return 'review'
 
   const positive =
-    /(?:^|[\n.!。！]\s*)(?:(?:your (?:application for h5 games ads|h5 games ads application) has been approved|(?:your account|you) (?:has|have) been approved (?:to use|for) h5 games ads|we have approved your (?:application for h5 games ads|h5 games ads application))|(?:您|你)的\s*h5\s*(?:遊戲廣告|games ads)\s*申請已(?:獲核准|通過審核))(?=$|[.。!！\r\n])/i.test(
+    /(?:^|[\n.!。！]\s*)(?:(?:your (?:application for h5 games ads|h5 games ads application) has been approved|(?:your (?:adsense )?account|you) (?:has|have) been approved (?:to use|for) h5 games ads|h5 games ads has been enabled for your adsense account|您的\s*adsense\s*帳戶已獲准使用\s*h5\s*遊戲廣告|we have approved your (?:application for h5 games ads|h5 games ads application))|(?:您|你)的\s*h5\s*(?:遊戲廣告|games ads)\s*申請已(?:獲核准|通過審核))(?=$|[.。!！\r\n])/i.test(
       content
     )
   const negative = /\b(?:rejected|denied|declined|not approved)\b|遭拒|未通過審核|不予核准/i.test(
@@ -121,7 +121,8 @@ function classify_(message) {
 function decision_(now) {
   const messages = Gmail.Users.Messages
   const page = messages.list('me', {
-    q: 'after:' + START / 1000 + ' from:google.com {"H5" "HTML5" "H5遊戲廣告"}',
+    q:
+      'after:' + START / 1000 + ' from:google.com -from:accounts.google.com {"H5" "HTML5" "H5遊戲廣告"}',
     maxResults: 20,
     includeSpamTrash: true,
   })

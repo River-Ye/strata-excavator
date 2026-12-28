@@ -54,8 +54,13 @@ function call(mail = [], { time = now, token = 'a'.repeat(64), rows = [], extra 
     Gmail: {
       Users: {
         Messages: {
-          list() {
+          list(user, { q }) {
             reads++
+            // The Google permission alert itself names this H5 application.
+            assert.equal(user, 'me')
+            assert.match(q, /-from:accounts\.google\.com/)
+            assert.match(q, /from:google\.com/)
+            assert.match(q, /H5/)
             return { messages: mail.map((_, id) => ({ id })), nextPageToken: extra ? 'more' : undefined }
           },
           get: (_, id) => mail[id],
@@ -231,4 +236,20 @@ test('a standard no-reply footer is not a negative decision', () => {
     'approved'
   )
   assert.equal(call([message(approval + ' ' + site + '\nDo not use H5 Games Ads.')]).status, 'review')
+})
+
+test('H5 approval in the subject, account identifier and conditional wording', () => {
+  const h = { Subject: 'Congratulations! Your AdSense account has been approved for H5 Games Ads' }
+  assert.equal(call([message('Publisher ID: pub-4799252410303973', { headers: h })]).status, 'approved')
+  assert.equal(
+    call([message('Publisher ID: pub-4799252410303973. This decision is conditional.', { headers: h })])
+      .status,
+    'review'
+  )
+  assert.equal(
+    call([message('H5 Games Ads has been enabled for your AdSense account. ' + site)]).status,
+    'approved'
+  )
+  assert.equal(call([message('您的 AdSense 帳戶已獲准使用 H5 遊戲廣告。' + site)]).status, 'approved')
+  assert.equal(call([message('You may be approved for H5 Games Ads. ' + site)]).status, 'review')
 })
