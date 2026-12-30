@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>STRATA · 履帶挖土機</title>
+  <defs>
+    <linearGradient id="ochre" x2=".35" y2="1">
+      <stop stop-color="#ffdf50"/><stop offset="1" stop-color="#ff9b08"/>
+    </linearGradient>
+  </defs>
+  <rect width="96" height="96" rx="22" fill="url(#ochre)"/>
+  <path fill="#ffed83" d="M6 39 39 6h10L16 39Zm0-19L20 6h10L6 30Z"/>
+  <g fill="#20232a">
+    <path d="M16 66h33a9 9 0 1 1 0 18H16a9 9 0 1 1 0-18Z"/>
+    <path d="M9 60V49q0-4 4-4h7l5-13q1-3 4-3h13l4 8 6 25H12Z"/>
+    <path d="m41 41 20-25q6-7 11 1l13 34-7 3-14-23-15 26Z"/>
+    <path d="m80 44 8 9v10q0 12-13 12H59l8-9-4-3 13-4Z"/>
+  </g>
+  <path fill="#fff0a2" d="M30 35h8l3 12H26Z"/>
+  <path fill="#e78e0e" d="m32 47 7-8 2 8Z"/>
+  <path d="M16 75h33" stroke="#ffb526" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="66" cy="21" r="3.5" fill="#ffcf37"/>
+</svg>
