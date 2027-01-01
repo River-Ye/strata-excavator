@@ -593,6 +593,17 @@ input[type='range'] {
   width: 43px;
   height: 42px;
 }
+@media (max-height: 360px) {
+  #startup {
+    gap: 6px;
+    padding: 6px;
+    overflow-y: auto;
+    align-content: safe center;
+  }
+  #startup .word {
+    font-size: 24px;
+  }
+}
 @media (max-width: 1220px) {
   .compass {
     left: calc(50% - 96px);

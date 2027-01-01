@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
 const production = 'https://strata.riverye.com'
@@ -7,6 +7,40 @@ const publisher = 'ca-pub-4799252410303973'
 const script = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + publisher
 const files = new Set(readdirSync('dist', { recursive: true }))
 const browser = await chromium.launch()
+
+// Inspect the built HTML before the game starts or any ad code runs.
+async function checkSearchPages() {
+  const tab = await browser.newPage()
+  try {
+    for (const [file, path, type, topic] of [
+      ['index.html', '/', 'VideoGame', '工程車遊戲'],
+      ['guide.html', '/guide.html', 'Article', '高空俯視'],
+    ]) {
+      const data = await tab.evaluate(
+        (html) => {
+          const doc = new DOMParser().parseFromString(html, 'text/html')
+          return {
+            title: doc.title,
+            description: doc.querySelector('meta[name="description"]').content,
+            canonical: doc.querySelector('link[rel="canonical"]').getAttribute('href'),
+            shareTitle: doc.querySelector('meta[property="og:title"]').content,
+            schema: JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent),
+            content: doc.querySelector('main').textContent,
+          }
+        },
+        readFileSync('dist/' + file, 'utf8')
+      )
+      assert.equal(data.canonical, production + path)
+      assert.equal(data.schema.url, data.canonical)
+      assert.equal(data.schema['@type'], type)
+      assert.equal(data.schema.description, data.description)
+      assert.equal(data.shareTitle, data.title)
+      assert.ok(data.content.includes(topic), file + ': ' + topic)
+    }
+  } finally {
+    await tab.close()
+  }
+}
 
 async function check({
   origin = production,
@@ -80,6 +114,7 @@ async function check({
 }
 
 try {
+  await checkSearchPages()
   await check({})
   await check({ mobile: true })
   await check({ mobile: true, blocked: true })
